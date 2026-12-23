@@ -1,0 +1,33 @@
+diff --git a/android/src/debug/java/expo/modules/devlauncher/DevLauncherController.kt b/android/src/debug/java/expo/modules/devlauncher/DevLauncherController.kt
+index 8c20a5603001829308dad8e6ef4d06f1ff20fd63..57106a481c9c5b90bfa0f03b0e7a1a132569a864 100644
+--- a/android/src/debug/java/expo/modules/devlauncher/DevLauncherController.kt
++++ b/android/src/debug/java/expo/modules/devlauncher/DevLauncherController.kt
+@@ -264,7 +264,28 @@ class DevLauncherController private constructor(
+     recentlyOpedAppsRegistry.clearRegistry()
+   }
+ 
++  // AppBeam: "Go home" returns to AppBeam's own screen. Expo's launcher stays as the
++  // fallback, so a home screen that cannot load never leaves the app stuck.
+   override fun navigateToLauncher() {
++    val home = getMetadataValue(context, "DEV_CLIENT_DEFAULT_LAUNCHER_URL", "")
++    if (!home.startsWith("assets://")) {
++      navigateToExpoLauncher()
++      return
++    }
++
++    synchronized(this) {
++      appIsLoading = false
++    }
++    coroutineScope.launch {
++      try {
++        loadApp(home.toUri(), appHost.currentReactContext?.currentActivity as? ReactActivity?)
++      } catch (_: Throwable) {
++        navigateToExpoLauncher()
++      }
++    }
++  }
++
++  private fun navigateToExpoLauncher() {
+     ensureHostWasCleared(appHost)
+     synchronized(this) {
+       appIsLoading = false

@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.appbeam.nearby'
+version = '0.1.0'
+
+android {
+  namespace "app.appbeam.nearby"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}

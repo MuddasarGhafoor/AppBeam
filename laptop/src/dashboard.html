@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AppBeam</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffc62b'/%3E%3Cpath d='M5.3 16 17.5 7.4v17.2z' fill='%23fff3cf'/%3E%3Ccircle cx='5.9' cy='16' r='1.45' fill='%2317191c'/%3E%3Crect x='16.3' y='5.9' width='11.6' height='20.2' rx='2.75' fill='%2317191c'/%3E%3Crect x='17.9' y='7.5' width='8.4' height='17' rx='1.4' fill='%23fff3cf'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f3f4f6, #121417);
+    --card: light-dark(#ffffff, #1b1e23);
+    --line: light-dark(#dfe2e7, #2c3037);
+    --ink: light-dark(#17191c, #f1f2f4);
+    --soft: light-dark(#5b626d, #9aa2ae);
+    --sun: #ffc62b;
+    --good: light-dark(#1a7f45, #4fce85);
+    --warn: light-dark(#8f5b00, #ffc62b);
+    --bad: light-dark(#b3261e, #ff8a80);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+  button, select { font: inherit; color: inherit; }
+  button, select { background: var(--card); border: 1px solid var(--line); border-radius: 8px; min-height: 36px; padding: 0 14px; cursor: pointer; }
+  button:hover, select:hover { border-color: var(--soft); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .main { background: var(--sun); border-color: var(--sun); color: #17191c; font-weight: 600; }
+  .main:hover { border-color: #17191c; }
+
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--card); flex-wrap: wrap; }
+  header svg { width: 30px; height: 30px; flex: none; }
+  header h1 { font-size: 18px; line-height: 1.25; font-weight: 650; }
+  header p { color: var(--soft); font-size: 13px; overflow-wrap: anywhere; }
+  header .buttons { margin-left: auto; display: flex; gap: 8px; }
+
+  main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; padding: 24px; align-items: start; }
+  h2 { font-size: 15px; font-weight: 650; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  aside { display: grid; gap: 16px; }
+
+  .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; }
+  .bar h2 { margin-right: auto; }
+  .stage { display: grid; place-items: start center; }
+  .phone { background: #17191c; border-radius: 44px; padding: 11px; box-shadow: 0 1px 0 1px #3a3f47, 0 18px 40px -18px rgb(0 0 0 / .5); overflow: hidden; }
+  .phone > div { background: #fff; border-radius: 33px; overflow: hidden; position: relative; }
+  .phone iframe { border: 0; display: block; transform-origin: 0 0; background: #fff; }
+  .empty { width: 100%; min-height: 420px; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; padding: 24px; }
+  .empty p { color: var(--soft); max-width: 40ch; }
+
+  .connect { display: grid; grid-template-columns: 148px 1fr; gap: 18px; align-items: center; }
+  .qr { background: #fff; padding: 10px; border-radius: 10px; border: 1px solid var(--line); }
+  .qr img { display: block; width: 100%; aspect-ratio: 1; }
+  .connect p { color: var(--soft); font-size: 14px; margin-top: 4px; }
+  .address { font: 600 14px/1.4 Consolas, ui-monospace, monospace; color: var(--ink) !important; overflow-wrap: anywhere; }
+  ul { list-style: none; padding: 0; }
+  .phones { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .phones li { display: flex; align-items: center; gap: 9px; }
+  .phones li::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--good); }
+  .phones .none { color: var(--soft); }
+  .phones .none::before { background: none; border: 1.5px solid var(--soft); }
+
+  .checks { display: grid; gap: 12px; margin-top: 10px; }
+  .checks li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; font-size: 14px; }
+  .checks b { font-weight: 700; }
+  .checks .ok b { color: var(--good); } .checks .warn b { color: var(--warn); } .checks .stop b { color: var(--bad); }
+  .checks small { display: block; font-size: 13px; color: var(--soft); overflow-wrap: anywhere; }
+
+  .logs { height: 260px; overflow: auto; margin-top: 10px; font: 12.5px/1.6 Consolas, ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .logs .error { color: var(--bad); } .logs .warn { color: var(--warn); }
+  .logs:empty::before { content: "Messages from your app show up here."; color: var(--soft); font-family: "Segoe UI", system-ui, sans-serif; font-size: 14px; }
+  .note { position: fixed; bottom: 20px; left: 50%; translate: -50% 0; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-size: 14px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 960px) { main { grid-template-columns: minmax(0, 1fr); padding: 16px; } aside { order: -1; } header { padding: 14px 16px; } }
+  @media (max-width: 440px) { .connect { grid-template-columns: 1fr; } .qr { width: 180px; } header .buttons { margin-left: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffc62b"/><path d="M5.3 16 17.5 7.4v17.2z" fill="#fff3cf"/><circle cx="5.9" cy="16" r="1.45" fill="#17191c"/><rect x="16.3" y="5.9" width="11.6" height="20.2" rx="2.75" fill="#17191c"/><rect x="17.9" y="7.5" width="8.4" height="17" rx="1.4" fill="#fff3cf"/></svg>
+  <div>
+    <h1 id="name">AppBeam</h1>
+    <p id="status" role="status">Connecting</p>
+  </div>
+  <div class="buttons">
+    <button id="menu" title="Opens the developer menu on the phone">Phone menu</button>
+    <button id="reload" class="main">Reload</button>
+  </div>
+</header>
+
+<main>
+  <section aria-label="Preview">
+    <div class="bar">
+      <h2>In the browser</h2>
+      <label><span hidden>Phone size</span>
+        <select id="size" aria-label="Phone size">
+          <option value="412x915">Android phone</option>
+          <option value="360x640">Small Android phone</option>
+          <option value="393x852">iPhone</option>
+          <option value="800x1280">Tablet</option>
+        </select>
+      </label>
+      <button id="turn">Turn</button>
+    </div>
+    <div class="stage">
+      <div class="phone" id="phone" hidden><div id="screen"><iframe id="frame" title="App preview"></iframe></div></div>
+      <div class="empty" id="empty">
+        <h2 id="emptyTitle">Starting</h2>
+        <p id="emptyText">The preview appears here when the project is ready.</p>
+        <button id="addWeb" class="main" hidden>Turn on browser preview</button>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <section class="card" aria-label="Phone">
+      <div class="connect">
+        <div class="qr"><img id="qr" alt="Code that opens the project on the phone"></div>
+        <div>
+          <h2>On your phone</h2>
+          <p>Open AppBeam and tap the project, or scan this code. Same Wi-Fi as this laptop.</p>
+          <p class="address" id="address"></p>
+        </div>
+      </div>
+      <ul class="phones" id="phones" aria-live="polite"></ul>
+    </section>
+    <section class="card">
+      <h2>Checks</h2>
+      <ul class="checks" id="checks"></ul>
+    </section>
+    <section class="card">
+      <div class="bar" style="margin:0"><h2>Messages</h2><button id="clear">Clear</button></div>
+      <div class="logs" id="logs" tabindex="0" role="log" aria-label="Messages"></div>
+    </section>
+  </aside>
+</main>
+<div class="note" id="note" role="alert" hidden></div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let state = null;
+  let turned = false;
+  let noteTimer;
+
+  function note(text) {
+    $('note').textContent = text;
+    $('note').hidden = false;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => ($('note').hidden = true), 5000);
+  }
+
+  function item(className, parts) {
+    const li = document.createElement('li');
+    li.className = className;
+    li.append(...parts);
+    return li;
+  }
+  function element(tag, text) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    return el;
+  }
+
+  function show(next) {
+    const first = !state;
+    state = next;
+    document.title = `${state.name} · AppBeam`;
+    $('name').textContent = state.name;
+    const words = { starting: 'Starting', running: 'Running', stopped: 'Stopped' };
+    $('status').textContent = `${words[state.status]} · ${state.folder}`;
+    $('address').textContent = state.url.replace('http://', '');
+    if (first) $('qr').src = '/qr.svg';
+    $('reload').disabled = $('menu').disabled = state.status !== 'running';
+
+    $('phones').replaceChildren(
+      ...(state.phones.length
+        ? state.phones.map((name) => item('', [`${name} is connected`]))
+        : [item('none', ['No phone connected yet'])])
+    );
+    const marks = { ok: '✓', warn: '!', stop: '✗' };
+    $('checks').replaceChildren(
+      ...state.checks.map((check) => {
+        const text = element('div', check.title);
+        if (check.fix) text.append(element('small', check.fix));
+        return item(check.level, [element('b', marks[check.level]), text]);
+      })
+    );
+    showPreview();
+  }
+
+  function showPreview() {
+    const on = state.status === 'running' && state.web === 'ready';
+    $('phone').hidden = !on;
+    $('empty').hidden = on;
+    $('size').disabled = $('turn').disabled = !on;
+    if (on) {
+      if (!$('frame').src) $('frame').src = state.webUrl;
+      fit();
+      return;
+    }
+    $('frame').removeAttribute('src');
+    const text = {
+      stopped: ['Stopped', 'Run beam again in the project folder to continue.'],
+      starting: ['Starting', 'The preview appears here when the project is ready.'],
+      installing: ['Installing', 'Adding the browser preview to your project. This can take a minute.'],
+      missing: ['Browser preview is off', 'Your project needs two small packages for this: react-dom and react-native-web. The phone works without them.'],
+    }[state.status === 'running' ? state.web : state.status];
+    $('emptyTitle').textContent = text[0];
+    $('emptyText').textContent = text[1];
+    $('addWeb').hidden = !(state.status === 'running' && state.web === 'missing');
+  }
+
+  /** Real phone width and height, scaled down to what fits beside the panel. */
+  function fit() {
+    let [width, height] = $('size').value.split('x').map(Number);
+    if (turned) [width, height] = [height, width];
+    const room = $('phone').parentElement.clientWidth - 22;
+    const scale = Math.min(1, room / width, Math.max(420, innerHeight - 190) / height);
+    Object.assign($('frame').style, { width: `${width}px`, height: `${height}px`, transform: `scale(${scale})` });
+    Object.assign($('screen').style, { width: `${width * scale}px`, height: `${height * scale}px` });
+  }
+
+  function log(line) {
+    const box = $('logs');
+    const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    const row = element('div', line);
+    if (/^\s*(ERROR|error:|✗|Error:)/.test(line)) row.className = 'error';
+    else if (/^\s*(WARN|warning:)/i.test(line)) row.className = 'warn';
+    box.append(row);
+    while (box.childElementCount > 500) box.firstElementChild.remove();
+    if (atEnd) box.scrollTop = box.scrollHeight;
+  }
+
+  async function ask(path) {
+    try {
+      const response = await fetch(path, { method: 'POST' });
+      if (!response.ok) throw new Error(await response.text());
+      return true;
+    } catch (error) {
+      note(error.message || 'AppBeam is not running.');
+      return false;
+    }
+  }
+
+  $('reload').onclick = async () => {
+    if ((await ask('/reload')) && $('frame').src) $('frame').src = state.webUrl;
+  };
+  $('menu').onclick = () => (state.phones.length ? ask('/menu') : note('No phone has the project open.'));
+  $('addWeb').onclick = () => ask('/web');
+  $('clear').onclick = () => $('logs').replaceChildren();
+  $('turn').onclick = () => { turned = !turned; fit(); };
+  $('size').onchange = fit;
+  addEventListener('resize', () => state && !$('phone').hidden && fit());
+
+  const events = new EventSource('/events');
+  events.addEventListener('open', () => $('logs').replaceChildren());
+  events.addEventListener('state', (event) => show(JSON.parse(event.data)));
+  events.addEventListener('log', (event) => log(JSON.parse(event.data)));
+  events.onerror = () => state && show({ ...state, status: 'stopped', phones: [] });
+</script>
+</body>
+</html>

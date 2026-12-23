@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["app.appbeam.nearby.NearbyModule"]
+  }
+}

@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, test } from 'node:test';
+import { checkVersions, hasNativeCode, readFirewall, sameNative } from '../src/checks.ts';
+import { readProject, type Project } from '../src/project.ts';
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'appbeam-test-'));
+after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+function add(name: string, version: string, files: Record<string, string> = {}) {
+  const dir = path.join(root, 'node_modules', name);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name, version }));
+  for (const [file, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    fs.writeFileSync(path.join(dir, file), text);
+  }
+  return dir;
+}
+
+const project = (dependencies: string[], sdk = 58): Project => ({
+  root, name: 'x', slug: 'x', sdk, installed: true, packageManager: 'pnpm',
+  dependencies: Object.fromEntries(dependencies.map((name) => [name, '*'])),
+});
+const phone = { sdk: 58, packages: { 'react-native': '0.88.2', 'expo-camera': '58.0.15' } };
+
+test('patch versions share native code, minor versions do not', () => {
+  assert.equal(sameNative('4.7.1', '4.7.9'), true);
+  assert.equal(sameNative('4.7.1', '4.8.0'), false);
+  assert.equal(sameNative('0.88.2', '0.89.1'), false);
+});
+
+test('finds native code in Expo modules and React Native libraries', () => {
+  assert.equal(hasNativeCode(add('js-only', '1.0.0')), false);
+  assert.equal(hasNativeCode(add('gradle', '1.0.0', { 'android/build.gradle': '' })), true);
+  assert.equal(hasNativeCode(add('module', '1.0.0', { 'expo-module.config.json': '{"platforms":["android"]}' })), true);
+  assert.equal(hasNativeCode(add('ios-only', '1.0.0', { 'expo-module.config.json': '{"platforms":["apple"]}' })), false);
+});
+
+test('a matching project has one green check', () => {
+  add('react-native', '0.88.5');
+  add('expo-camera', '58.0.20');
+  assert.deepEqual(checkVersions(project(['expo-camera', 'js-only']), phone).map((c) => c.level), ['ok']);
+});
+
+test('warns about libraries that are missing or different', () => {
+  add('expo-camera', '58.1.0');
+  const titles = checkVersions(project(['expo-camera', 'gradle', 'js-only']), phone).map((c) => c.title).join('\n');
+  assert.match(titles, /Different version.*expo-camera \(project 58\.1\.0, phone app 58\.0\.15\)/);
+  assert.match(titles, /Not built into the phone app: gradle$/m);
+});
+
+test('another Expo version stops the check with the right advice', () => {
+  const older = checkVersions(project([], 57), phone);
+  assert.equal(older[0].level, 'stop');
+  assert.match(older[0].fix!, /expo@\^58/);
+  assert.match(checkVersions(project([], 59), phone)[0].fix!, /Rebuild the phone app/);
+});
+
+test('reads the firewall for the network in use', () => {
+  const rule = (action: string, profile: string) => ({ action, profile });
+  assert.equal(readFirewall({ profile: 'Public', rules: [rule('Allow', 'Public')] }).level, 'ok');
+  assert.equal(readFirewall({ profile: 'Private', rules: [rule('Allow', 'Domain, Private')] }).level, 'ok');
+  assert.equal(readFirewall({ profile: 'Public', rules: [rule('Allow', 'Private')] }).level, 'warn');
+  assert.equal(readFirewall({ profile: 'Public', rules: [rule('Allow', 'Any'), rule('Block', 'Public')] }).level, 'warn');
+  assert.equal(readFirewall({ profile: 'DomainAuthenticated', rules: [rule('Allow', 'Domain')] }).level, 'ok');
+});
+
+test('explains folders that are not mobile projects', () => {
+  const dir = path.join(root, 'other');
+  fs.mkdirSync(dir);
+  assert.throws(() => readProject(dir), /There is no project/);
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"dependencies":{"next":"16"}}');
+  assert.throws(() => readProject(dir), /Next\.js project/);
+});

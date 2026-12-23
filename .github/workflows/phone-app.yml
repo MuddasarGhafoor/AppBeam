@@ -1,0 +1,75 @@
+# Builds the Android app and puts it on the repository's Releases page,
+# so no Android tools are needed on the laptop.
+name: Phone app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - phone/**
+      - .github/workflows/phone-app.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: phone-app
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: phone
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: phone/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: phone/pnpm-lock.yaml
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm test
+
+      - name: Make the Android project
+        run: pnpm run android
+
+      - name: Put the home screen inside the app
+        run: |
+          mkdir -p android/app/src/main/assets
+          pnpm run bundle
+
+      - name: Build
+        working-directory: phone/android
+        # Phones only: leaving out the emulator versions halves the build time and the app's size.
+        run: >
+          ./gradlew :app:assembleDebugOptimized --no-daemon
+          -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+          "-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./app.json').expo.version")
+          cp android/app/build/outputs/apk/debugOptimized/app-debugOptimized.apk appbeam.apk
+          gh release view "v$version" >/dev/null 2>&1 ||
+            gh release create "v$version" --target "$GITHUB_SHA" --title "AppBeam $version" --notes "Open this page on an Android phone and download appbeam.apk."
+          gh release upload "v$version" appbeam.apk --clobber
