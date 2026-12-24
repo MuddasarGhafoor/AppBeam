@@ -19,7 +19,7 @@ npm link
 
 **Phone**
 
-Open the Releases page of this repository on the phone, download `appbeam.apk` and open it. Android asks once to allow installing apps from the browser.
+Open the Releases page of this repository on the phone, download `appbeam.apk` and open it. Android asks once to allow installing apps from the browser. If Android says the app is not compatible, the phone is an older 32-bit one: use `appbeam-32bit.apk`.
 
 ## Use it
 

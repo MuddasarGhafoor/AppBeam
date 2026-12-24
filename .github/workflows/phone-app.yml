@@ -58,18 +58,27 @@ jobs:
 
       - name: Build
         working-directory: phone/android
-        # Phones only: leaving out the emulator versions halves the build time and the app's size.
-        run: >
-          ./gradlew :app:assembleDebugOptimized --no-daemon
-          -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
-          "-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g"
+        # One app per kind of phone, because each needs its own native code. Emulators are left out.
+        run: |
+          build() {
+            ./gradlew :app:assembleDebugOptimized --no-daemon "-PreactNativeArchitectures=$1" \
+              "-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g"
+            cp app/build/outputs/apk/debugOptimized/app-debugOptimized.apk "../$2"
+            inside=$(unzip -Z1 "../$2" | grep '^lib/' | cut -d/ -f2 | sort -u | xargs)
+            if [ "$inside" != "$1" ]; then
+              echo "::error::$2 should hold only $1 but holds: $inside"
+              exit 1
+            fi
+          }
+          build arm64-v8a appbeam.apk
+          build armeabi-v7a appbeam-32bit.apk
+          ls -lh ../*.apk
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(node -p "require('./app.json').expo.version")
-          cp android/app/build/outputs/apk/debugOptimized/app-debugOptimized.apk appbeam.apk
           gh release view "v$version" >/dev/null 2>&1 ||
-            gh release create "v$version" --target "$GITHUB_SHA" --title "AppBeam $version" --notes "Open this page on an Android phone and download appbeam.apk."
-          gh release upload "v$version" appbeam.apk --clobber
+            gh release create "v$version" --target "$GITHUB_SHA" --title "AppBeam $version" --notes "Open this page on an Android phone and download appbeam.apk. If Android says the app is not compatible, the phone is an older 32-bit one: use appbeam-32bit.apk."
+          gh release upload "v$version" appbeam.apk appbeam-32bit.apk --clobber
