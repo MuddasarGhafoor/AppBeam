@@ -1,8 +1,9 @@
 {
   "name": "appbeam-phone",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "main": "index.ts",
   "dependencies": {
+    "@op-engineering/op-sqlite": "19.0.8",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "9.2.1",
     "@react-native-community/netinfo": "12.0.1",
@@ -64,8 +65,12 @@
     "react": "19.3.0",
     "react-native": "0.88.2",
     "react-native-gesture-handler": "~3.3.0",
+    "react-native-get-random-values": "2.1.0",
     "react-native-keyboard-controller": "1.22.7",
+    "react-native-nitro-modules": "0.37.2",
     "react-native-pager-view": "9.0.7",
+    "react-native-quick-base64": "3.0.3",
+    "react-native-quick-crypto": "1.1.11",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
@@ -76,9 +81,9 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
-    "typescript": "~6.0.3",
     "react-dom": "19.3.0",
-    "react-native-web": "~0.21.4"
+    "react-native-web": "~0.21.4",
+    "typescript": "~6.0.3"
   },
   "scripts": {
     "android": "expo prebuild --platform android --no-install --clean",

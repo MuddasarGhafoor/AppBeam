@@ -30,11 +30,15 @@ export function hasNativeCode(dir: string): boolean {
     const platforms: string[] = json.platforms ?? [];
     return Boolean(json.android) || platforms.includes('android');
   }
-  return (
-    fs.existsSync(path.join(dir, 'android', 'build.gradle')) ||
-    fs.existsSync(path.join(dir, 'android', 'build.gradle.kts'))
-  );
+  // Libraries written only in C++ have a CMakeLists.txt and no Gradle file.
+  return ['build.gradle', 'build.gradle.kts', 'CMakeLists.txt'].some((file) => fs.existsSync(path.join(dir, 'android', file)));
 }
+
+/** Libraries that are not in the phone app, and the one in it that does the same job. */
+const insteadOf: Record<string, string> = {
+  '@notifee/react-native': 'expo-notifications',
+  'react-native-argon2': 'react-native-quick-crypto',
+};
 
 export function checkVersions(project: Project, phone: PhoneApp): Check[] {
   const checks: Check[] = [];
@@ -81,6 +85,10 @@ export function checkVersions(project: Project, phone: PhoneApp): Check[] {
       title: `Not built into the phone app: ${missing.join(', ')}`,
       fix: 'Screens that use these will show an error. Add them to phone/package.json and rebuild the phone app.',
     });
+  }
+  for (const name of missing) {
+    const other = insteadOf[name];
+    if (other) checks.push({ level: 'warn', title: `${other} does the job of ${name}`, fix: `It is in the phone app. Add it with: ${install} ${other}` });
   }
   if (!checks.length) checks.push({ level: 'ok', title: `Expo ${project.sdk} and its libraries match the phone app` });
   return checks;

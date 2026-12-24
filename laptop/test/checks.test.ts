@@ -35,6 +35,7 @@ test('patch versions share native code, minor versions do not', () => {
 test('finds native code in Expo modules and React Native libraries', () => {
   assert.equal(hasNativeCode(add('js-only', '1.0.0')), false);
   assert.equal(hasNativeCode(add('gradle', '1.0.0', { 'android/build.gradle': '' })), true);
+  assert.equal(hasNativeCode(add('only-cpp', '1.0.0', { 'android/CMakeLists.txt': '' })), true);
   assert.equal(hasNativeCode(add('module', '1.0.0', { 'expo-module.config.json': '{"platforms":["android"]}' })), true);
   assert.equal(hasNativeCode(add('ios-only', '1.0.0', { 'expo-module.config.json': '{"platforms":["apple"]}' })), false);
 });
@@ -50,6 +51,16 @@ test('warns about libraries that are missing or different', () => {
   const titles = checkVersions(project(['expo-camera', 'gradle', 'js-only']), phone).map((c) => c.title).join('\n');
   assert.match(titles, /Different version.*expo-camera \(project 58\.1\.0, phone app 58\.0\.15\)/);
   assert.match(titles, /Not built into the phone app: gradle$/m);
+});
+
+test('names the library in the phone app that does the same job', () => {
+  add('react-native-argon2', '2.0.1', { 'android/build.gradle': '' });
+  const checks = checkVersions(project(['react-native-argon2']), phone);
+  assert.deepEqual(checks.map((c) => c.title), [
+    'Not built into the phone app: react-native-argon2',
+    'react-native-quick-crypto does the job of react-native-argon2',
+  ]);
+  assert.match(checks[1].fix!, /pnpm exec expo install react-native-quick-crypto$/);
 });
 
 test('another Expo version stops the check with the right advice', () => {

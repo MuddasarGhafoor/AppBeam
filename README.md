@@ -48,10 +48,12 @@ While it runs: `r` reload, `m` phone menu, `o` open the page, `q` quit.
 
 - Android only for now. Putting your own app on an iPhone needs a Mac or a paid Apple developer account.
 - JavaScript and TypeScript projects made with Expo. Not Flutter or Kotlin.
-- Libraries with native code must be inside the phone app. The common ones are, see `phone/package.json`. `beam` warns when a project uses one that is not.
+- Libraries with native code must be inside the phone app. The common ones are, see `phone/package.json`. `beam` warns when a project uses one that is not. A project's own patches to such a library's native code have no effect here.
+- Plain React Native projects have to be moved to Expo first.
 - One Expo version at a time, now Expo 58.
 - All projects opened in AppBeam share its storage and permissions. Two projects that save under the same key see each other's data.
-- Push notifications, Google Maps and a project's own icon and splash screen need a build of that project itself.
+- Reminders and other notifications made on the phone work. Push notifications from a server, Google Maps and a project's own icon and splash screen need a build of that project itself.
+- In Android's share menu the entry is called AppBeam. What you share goes to the project that is open, or to the next one you open.
 
 ## Add a native library
 
