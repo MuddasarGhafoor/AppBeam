@@ -21,6 +21,8 @@ npm link
 
 Open the Releases page of this repository on the phone, download `appbeam.apk` and open it. Android asks once to allow installing apps from the browser. If Android says the app is not compatible, the phone is an older 32-bit one: use `appbeam-32bit.apk`.
 
+When a newer version is out, AppBeam's home screen shows it with a download button.
+
 ## Use it
 
 ```powershell
@@ -68,7 +70,7 @@ beam add
 
 It finds every library the phone app does not have, adds the same version to `phone/`, copies the project's settings for it and raises AppBeam's version. If something does not fit, AppBeam is put back as it was. Settings that look like a key or password are never copied.
 
-Then push. GitHub builds the new app in about 20 minutes. Install it over the old one. The home screen shows which version the phone has.
+Then push. GitHub builds the new app in about 20 minutes. AppBeam's home screen then offers the new version. Install it over the old one.
 
 ## Show Google maps
 

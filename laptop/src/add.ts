@@ -166,7 +166,7 @@ export async function addMissing(project: Project, phoneApp: PhoneApp) {
   say(cyan(`git commit -m "Add ${names}"`));
   say(cyan('git push'));
   say();
-  say(`Then install version ${version} on the phone from ${await releasesPage()}`);
+  say(`When it is done, AppBeam on the phone offers version ${version}. It is also on ${await releasesPage()}`);
   say(dim(`If the build fails there, the library does not fit Expo ${phoneApp.sdk}. The version on the phone keeps working.`));
   say();
 }

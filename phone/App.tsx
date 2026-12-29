@@ -6,6 +6,7 @@ import { openLink } from './src/address';
 import { AddressSheet } from './src/AddressSheet';
 import { BeamMark } from './src/BeamMark';
 import { Button } from './src/Button';
+import { NewVersionCard } from './src/NewVersionCard';
 import { Scanner } from './src/Scanner';
 import { isRunning, loadRecent, ProblemError, readProject, saveRecent, type Project } from './src/projects';
 import { useTheme } from './src/theme';
@@ -82,6 +83,8 @@ function Home() {
             <Text style={[styles.text, { color: theme.ink }]}>{problem}</Text>
           </View>
         ) : null}
+
+        <NewVersionCard />
 
         {ready.length ? (
           <Section title="Running now">
