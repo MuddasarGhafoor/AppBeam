@@ -24,6 +24,8 @@ jobs:
     # One app per kind of phone, because each needs its own native code. Emulators are left out.
     # Each is built on its own machine: together they need more memory and disk than one has.
     strategy:
+      # Lets the other app finish, so only the failed one has to be run again.
+      fail-fast: false
       matrix:
         include:
           - { code: arm64-v8a, file: appbeam.apk }
@@ -34,6 +36,17 @@ jobs:
         working-directory: phone
     steps:
       - uses: actions/checkout@v7
+
+      # The 64-bit app can need more than the machine has free. None of the removed tools are used here.
+      - name: Make room for the build
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/share/miniconda /usr/local/.ghcup /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 8G /extra-memory
+          sudo chmod 600 /extra-memory
+          sudo mkswap /extra-memory
+          sudo swapon /extra-memory
+          free -h
+          df -h /
 
       - uses: pnpm/action-setup@v6
         with:
@@ -67,26 +80,8 @@ jobs:
           pnpm run bundle
 
       - name: Build
-        working-directory: phone/android
-        env:
-          CODE: ${{ matrix.code }}
-          FILE: ${{ matrix.file }}
-        # The machine has 16 GB of memory. Without these limits the build uses more, and GitHub stops it.
-        run: |
-          if ! ./gradlew :app:assembleDebugOptimized --no-daemon --max-workers=2 "-PreactNativeArchitectures=$CODE" \
-            "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" "-Pkotlin.daemon.jvmargs=-Xmx3g" 2>&1 | tee build.log; then
-            # Shows the reason on the run's page, where nobody has to search the log for it.
-            reason=$(sed -n '/What went wrong/,/^\* Try/p' build.log | head -40)
-            echo "::error title=The build failed::${reason//$'\n'/%0A}"
-            exit 1
-          fi
-          cp app/build/outputs/apk/debugOptimized/app-debugOptimized.apk "../$FILE"
-          inside=$(unzip -Z1 "../$FILE" | grep '^lib/' | cut -d/ -f2 | sort -u | xargs)
-          if [ "$inside" != "$CODE" ]; then
-            echo "::error::$FILE should hold only $CODE but holds: $inside"
-            exit 1
-          fi
-          ls -lh "../$FILE"
+        # With exec, the script itself gets GitHub's stop signal and can still say what happened.
+        run: exec bash scripts/build-app.sh "${{ matrix.code }}" "${{ matrix.file }}"
 
       - uses: actions/upload-artifact@v7
         with:
