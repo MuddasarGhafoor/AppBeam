@@ -2,7 +2,7 @@
   "expo": {
     "name": "AppBeam",
     "slug": "appbeam",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "scheme": "appbeam",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -66,8 +66,12 @@
         {
           "android": {
             "enabled": true,
-            "singleShareMimeTypes": ["*/*"],
-            "multipleShareMimeTypes": ["*/*"]
+            "singleShareMimeTypes": [
+              "*/*"
+            ],
+            "multipleShareMimeTypes": [
+              "*/*"
+            ]
           }
         }
       ]

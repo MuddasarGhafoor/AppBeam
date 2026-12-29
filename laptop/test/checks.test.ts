@@ -37,7 +37,7 @@ test('finds native code in Expo modules and React Native libraries', () => {
   assert.equal(hasNativeCode(add('gradle', '1.0.0', { 'android/build.gradle': '' })), true);
   assert.equal(hasNativeCode(add('only-cpp', '1.0.0', { 'android/CMakeLists.txt': '' })), true);
   assert.equal(hasNativeCode(add('module', '1.0.0', { 'expo-module.config.json': '{"platforms":["android"]}' })), true);
-  assert.equal(hasNativeCode(add('ios-only', '1.0.0', { 'expo-module.config.json': '{"platforms":["apple"]}' })), false);
+  assert.equal(hasNativeCode(add('ios-only', '1.0.0', { 'expo-module.config.json': '{"platforms":["apple"],"android":{}}' })), false);
 });
 
 test('a matching project has one green check', () => {

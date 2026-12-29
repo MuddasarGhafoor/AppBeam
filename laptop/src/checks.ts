@@ -26,9 +26,9 @@ export function sameNative(a: string, b: string): boolean {
 export function hasNativeCode(dir: string): boolean {
   const config = path.join(dir, 'expo-module.config.json');
   if (fs.existsSync(config)) {
-    const json = JSON.parse(fs.readFileSync(config, 'utf8'));
-    const platforms: string[] = json.platforms ?? [];
-    return Boolean(json.android) || platforms.includes('android');
+    // The same rule Expo uses. Some iPhone-only libraries still have an empty "android" entry.
+    const platforms: string[] = JSON.parse(fs.readFileSync(config, 'utf8')).platforms ?? [];
+    return platforms.includes('android');
   }
   // Libraries written only in C++ have a CMakeLists.txt and no Gradle file.
   return ['build.gradle', 'build.gradle.kts', 'CMakeLists.txt'].some((file) => fs.existsSync(path.join(dir, 'android', file)));
