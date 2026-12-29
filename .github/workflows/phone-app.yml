@@ -21,8 +21,16 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    # One app per kind of phone, because each needs its own native code. Emulators are left out.
+    # Each is built on its own machine: together they need more memory and disk than one has.
+    strategy:
+      matrix:
+        include:
+          - { code: arm64-v8a, file: appbeam.apk }
+          - { code: armeabi-v7a, file: appbeam-32bit.apk }
     defaults:
       run:
+        shell: bash
         working-directory: phone
     steps:
       - uses: actions/checkout@v7
@@ -60,27 +68,64 @@ jobs:
 
       - name: Build
         working-directory: phone/android
-        # One app per kind of phone, because each needs its own native code. Emulators are left out.
+        env:
+          CODE: ${{ matrix.code }}
+          FILE: ${{ matrix.file }}
+        # The machine has 16 GB of memory. Without these limits the build uses more, and GitHub stops it.
         run: |
-          build() {
-            ./gradlew :app:assembleDebugOptimized --no-daemon "-PreactNativeArchitectures=$1" \
-              "-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g"
-            cp app/build/outputs/apk/debugOptimized/app-debugOptimized.apk "../$2"
-            inside=$(unzip -Z1 "../$2" | grep '^lib/' | cut -d/ -f2 | sort -u | xargs)
-            if [ "$inside" != "$1" ]; then
-              echo "::error::$2 should hold only $1 but holds: $inside"
-              exit 1
-            fi
-          }
-          build arm64-v8a appbeam.apk
-          build armeabi-v7a appbeam-32bit.apk
-          ls -lh ../*.apk
+          if ! ./gradlew :app:assembleDebugOptimized --no-daemon --max-workers=2 "-PreactNativeArchitectures=$CODE" \
+            "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" "-Pkotlin.daemon.jvmargs=-Xmx3g" 2>&1 | tee build.log; then
+            # Shows the reason on the run's page, where nobody has to search the log for it.
+            reason=$(sed -n '/What went wrong/,/^\* Try/p' build.log | head -40)
+            echo "::error title=The build failed::${reason//$'\n'/%0A}"
+            exit 1
+          fi
+          cp app/build/outputs/apk/debugOptimized/app-debugOptimized.apk "../$FILE"
+          inside=$(unzip -Z1 "../$FILE" | grep '^lib/' | cut -d/ -f2 | sort -u | xargs)
+          if [ "$inside" != "$CODE" ]; then
+            echo "::error::$FILE should hold only $CODE but holds: $inside"
+            exit 1
+          fi
+          ls -lh "../$FILE"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.file }}
+          path: phone/${{ matrix.file }}
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The list of changes since the last version needs all commits and tags.
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: apps
+          merge-multiple: true
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(node -p "require('./app.json').expo.version")
-          gh release view "v$version" >/dev/null 2>&1 ||
-            gh release create "v$version" --target "$GITHUB_SHA" --title "AppBeam $version" --notes "Open this page on an Android phone and download appbeam.apk. If Android says the app is not compatible, the phone is an older 32-bit one: use appbeam-32bit.apk."
-          gh release upload "v$version" appbeam.apk appbeam-32bit.apk --clobber
+          version=$(node -p "require('./phone/app.json').expo.version")
+          if ! gh release view "v$version" >/dev/null 2>&1; then
+            {
+              echo "## What's new"
+              git log --format='- %s' "$(git describe --tags --abbrev=0)..HEAD"
+              echo
+              echo "## Install"
+              echo "1. On the phone, download \`appbeam.apk\` below."
+              echo "2. Open the file. Android asks once to allow installing apps from the browser."
+              echo
+              echo "If Android says the app is not compatible, the phone is an older 32-bit one. Use \`appbeam-32bit.apk\` instead."
+            } > notes.md
+            gh release create "v$version" --target "$GITHUB_SHA" --title "AppBeam $version" --notes-file notes.md
+          fi
+          gh release upload "v$version" apps/appbeam.apk apps/appbeam-32bit.apk --clobber
