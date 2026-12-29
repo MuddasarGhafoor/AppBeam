@@ -12,6 +12,7 @@ for (const name of Object.keys(read(`${phone}/package.json`).dependencies).sort(
   packages[name] = read(`${phone}/node_modules/${name}/package.json`).version;
 }
 const sdk = Number.parseInt(packages.expo, 10);
-fs.writeFileSync(target, JSON.stringify({ sdk, packages }, null, 2) + '\n');
+const { version } = read(`${phone}/app.json`).expo;
+fs.writeFileSync(target, JSON.stringify({ version, sdk, packages }, null, 2) + '\n');
 fs.writeFileSync(`${phone}/src/phone.json`, JSON.stringify({ sdk }) + '\n');
-console.log(`Expo ${sdk}, ${Object.keys(packages).length} packages`);
+console.log(`AppBeam ${version}, Expo ${sdk}, ${Object.keys(packages).length} packages`);

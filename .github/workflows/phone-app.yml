@@ -49,6 +49,8 @@ jobs:
       - run: pnpm test
 
       - name: Make the Android project
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
         run: pnpm run android
 
       - name: Put the home screen inside the app

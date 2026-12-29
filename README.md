@@ -33,6 +33,7 @@ beam
 | --- | --- |
 | `beam` | Runs the project in this folder |
 | `beam new my-app` | Makes a new project |
+| `beam add` | Puts this project's missing libraries into the phone app |
 | `beam doctor` | Checks the project and the laptop without running |
 | `beam --clear` | Runs with an empty cache, for strange errors after changing packages |
 
@@ -48,22 +49,35 @@ While it runs: `r` reload, `m` phone menu, `o` open the page, `q` quit.
 
 - Android only for now. Putting your own app on an iPhone needs a Mac or a paid Apple developer account.
 - JavaScript and TypeScript projects made with Expo. Not Flutter or Kotlin.
-- Libraries with native code must be inside the phone app. Expo Go has the same limit. AppBeam has nearly everything Expo Go has, and more (see `phone/package.json`). Left out: Stripe, Skia, maps, updates and a few rarely used ones. `beam` warns when a project uses one that is missing. A project's own patches to such a library's native code have no effect here.
+- Libraries with native code must be inside the phone app. Expo Go has the same limit. AppBeam has nearly everything Expo Go has, and more, such as Stripe and Skia (see `phone/package.json`). `beam` warns when a project uses one that is missing, and `beam add` puts it in. A project's own patches to such a library's native code have no effect here.
 - Plain React Native projects have to be moved to Expo first.
 - One Expo version at a time, now Expo 58.
 - All projects opened in AppBeam share its storage and permissions. Two projects that save under the same key see each other's data.
-- Reminders and other notifications made on the phone work. Push notifications from a server, Google Maps and a project's own icon and splash screen need a build of that project itself.
+- Reminders and other notifications made on the phone work. Push notifications from a server and a project's own icon and splash screen need a build of that project itself.
+- `expo-updates` is inside, so projects that use it open normally. Expo does not run updates in a development app: to see one arrive, build the project itself.
+- Maps stay empty until AppBeam has a Google key, see below.
 - In Android's share menu the entry is called AppBeam. What you share goes to the project that is open, or to the next one you open.
 
 ## Add a native library
 
+Install it in your project first, then run this in the project's folder:
+
 ```powershell
-cd phone
-pnpm exec expo install the-library
-pnpm run native-list
+beam add
 ```
 
-Raise `version` in `phone/app.json` and push. GitHub builds the new app. Install it over the old one.
+It finds every library the phone app does not have, adds the same version to `phone/`, copies the project's settings for it and raises AppBeam's version. If something does not fit, AppBeam is put back as it was. Settings that look like a key or password are never copied.
+
+Then push. GitHub builds the new app in about 20 minutes. Install it over the old one. The home screen shows which version the phone has.
+
+## Show Google maps
+
+`react-native-maps` and `expo-maps` need a key from Google. It is free for normal maps, but Google asks for a billing account.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/google/maps-apis), turn on "Maps SDK for Android" and make an API key.
+2. Limit the key to "Maps SDK for Android", and to the Android app `app.appbeam` with the fingerprint `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`. Anyone who downloads the app can read the key, so do not skip this.
+3. On GitHub, open Settings > Secrets and variables > Actions, and add it as `GOOGLE_MAPS_API_KEY`.
+4. Start the "Phone app" workflow again under Actions, and install the new app.
 
 ## New Expo version
 

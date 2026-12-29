@@ -7,7 +7,9 @@ import { installedPackage, type Project } from './project.ts';
 const run = promisify(execFile);
 
 /** What the installed phone app was built with. Written by phone/scripts/write-native-list.mjs. */
-export type PhoneApp = { sdk: number; packages: Record<string, string> };
+export type PhoneApp = { version: string; sdk: number; packages: Record<string, string> };
+
+export type Library = { name: string; version: string };
 
 export type Check = {
   level: 'ok' | 'warn' | 'stop';
@@ -35,10 +37,18 @@ export function hasNativeCode(dir: string): boolean {
 }
 
 /** Libraries that are not in the phone app, and the one in it that does the same job. */
-const insteadOf: Record<string, string> = {
+export const insteadOf: Record<string, string> = {
   '@notifee/react-native': 'expo-notifications',
   'react-native-argon2': 'react-native-quick-crypto',
 };
+
+/** Libraries the project uses whose Android code is not in the phone app. */
+export function missingLibraries(project: Project, phone: PhoneApp): Library[] {
+  return Object.keys(project.dependencies).flatMap((name) => {
+    const found = phone.packages[name] ? null : installedPackage(project.root, name);
+    return found && hasNativeCode(found.dir) ? [{ name, version: found.json.version }] : [];
+  });
+}
 
 export function checkVersions(project: Project, phone: PhoneApp): Check[] {
   const checks: Check[] = [];
@@ -56,19 +66,15 @@ export function checkVersions(project: Project, phone: PhoneApp): Check[] {
     return checks;
   }
 
-  const missing: string[] = [];
+  const absent = missingLibraries(project, phone).map(({ name }) => name);
+  const missing = absent.filter((name) => !insteadOf[name]);
   const different: string[] = [];
   const names = new Set(['react-native', ...Object.keys(project.dependencies)]);
   for (const name of names) {
-    const found = installedPackage(project.root, name);
-    if (!found) continue;
     const built = phone.packages[name];
-    if (built) {
-      if (!sameNative(found.json.version, built)) {
-        different.push(`${name} (project ${found.json.version}, phone app ${built})`);
-      }
-    } else if (hasNativeCode(found.dir)) {
-      missing.push(name);
+    const found = built ? installedPackage(project.root, name) : null;
+    if (found && !sameNative(found.json.version, built)) {
+      different.push(`${name} (project ${found.json.version}, phone app ${built})`);
     }
   }
 
@@ -83,14 +89,14 @@ export function checkVersions(project: Project, phone: PhoneApp): Check[] {
     checks.push({
       level: 'warn',
       title: `Not built into the phone app: ${missing.join(', ')}`,
-      fix: 'Screens that use these will show an error. Add them to phone/package.json and rebuild the phone app.',
+      fix: 'Screens that use these will show an error. Put them into AppBeam with: beam add',
     });
   }
-  for (const name of missing) {
+  for (const name of absent) {
     const other = insteadOf[name];
-    if (other) checks.push({ level: 'warn', title: `${other} does the job of ${name}`, fix: `It is in the phone app. Add it with: ${install} ${other}` });
+    if (other) checks.push({ level: 'warn', title: `${name} is not in the phone app, but ${other} does the same job`, fix: `Use that one instead: ${install} ${other}` });
   }
-  if (!checks.length) checks.push({ level: 'ok', title: `Expo ${project.sdk} and its libraries match the phone app` });
+  if (!checks.length) checks.push({ level: 'ok', title: `Expo ${project.sdk} and its libraries match AppBeam ${phone.version}` });
   return checks;
 }
 

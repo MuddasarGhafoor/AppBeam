@@ -2,6 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
+/** An entry of "plugins" in app.json: a library that changes Android settings, with or without options. */
+export type Plugin = string | [string, ...unknown[]];
+
 export type Project = {
   root: string;
   name: string;
@@ -9,6 +12,7 @@ export type Project = {
   /** Major Expo SDK version, for example 58. Null when Expo is not installed yet. */
   sdk: number | null;
   dependencies: Record<string, string>;
+  plugins: Plugin[];
   installed: boolean;
   packageManager: 'pnpm' | 'yarn' | 'bun' | 'npm';
 };
@@ -62,13 +66,24 @@ export function readProject(folder: string): Project {
 
   let name = pkg.name ?? path.basename(root);
   let slug = name;
+  let plugins: Plugin[] = [];
   if (expo) {
     // Expo's own reader, so app.json and app.config.ts both work.
     const require = createRequire(path.join(root, 'package.json'));
     const { getConfig } = require('expo/config');
-    const { exp } = getConfig(root, { skipSDKVersionRequirement: true });
-    name = exp.name ?? name;
-    slug = exp.slug ?? slug;
+    try {
+      const { exp } = getConfig(root, { skipSDKVersionRequirement: true });
+      name = exp.name ?? name;
+      slug = exp.slug ?? slug;
+      plugins = exp.plugins ?? [];
+    } catch (error) {
+      const reason = (error as Error).message;
+      // "expo install" adds Stripe without the options it cannot do without.
+      const fix = reason.includes('merchantIdentifier')
+        ? 'In app.json, under plugins, write Stripe like this: ["@stripe/stripe-react-native", { "merchantIdentifier": [], "enableGooglePay": false }]'
+        : 'Look at app.json or app.config.';
+      throw new Error(`Expo cannot read this project's settings: ${reason}\n  ${fix}`);
+    }
   }
 
   return {
@@ -77,6 +92,7 @@ export function readProject(folder: string): Project {
     slug,
     sdk,
     dependencies,
+    plugins,
     installed: expo !== null && installedPackage(root, 'react-native') !== null,
     packageManager: detectPackageManager(root),
   };

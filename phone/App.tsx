@@ -10,6 +10,7 @@ import { Scanner } from './src/Scanner';
 import { isRunning, loadRecent, ProblemError, readProject, saveRecent, type Project } from './src/projects';
 import { useTheme } from './src/theme';
 import { useNearby } from './src/useNearby';
+import app from './app.json';
 
 export default function App() {
   return (
@@ -115,6 +116,8 @@ function Home() {
             ))}
           </Section>
         ) : null}
+
+        <Text style={[styles.small, { color: theme.soft }]}>Version {app.expo.version}</Text>
       </ScrollView>
 
       <View style={[styles.actions, { borderColor: theme.line, backgroundColor: theme.background, paddingBottom: insets.bottom + 16 }]}>

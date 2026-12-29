@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
-import { checkVersions, hasNativeCode, readFirewall, sameNative } from '../src/checks.ts';
+import { checkVersions, hasNativeCode, missingLibraries, readFirewall, sameNative } from '../src/checks.ts';
 import { readProject, type Project } from '../src/project.ts';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'appbeam-test-'));
@@ -21,10 +21,10 @@ function add(name: string, version: string, files: Record<string, string> = {}) 
 }
 
 const project = (dependencies: string[], sdk = 58): Project => ({
-  root, name: 'x', slug: 'x', sdk, installed: true, packageManager: 'pnpm',
+  root, name: 'x', slug: 'x', sdk, installed: true, packageManager: 'pnpm', plugins: [],
   dependencies: Object.fromEntries(dependencies.map((name) => [name, '*'])),
 });
-const phone = { sdk: 58, packages: { 'react-native': '0.88.2', 'expo-camera': '58.0.15' } };
+const phone = { version: '0.1.4', sdk: 58, packages: { 'react-native': '0.88.2', 'expo-camera': '58.0.15' } };
 
 test('patch versions share native code, minor versions do not', () => {
   assert.equal(sameNative('4.7.1', '4.7.9'), true);
@@ -53,14 +53,17 @@ test('warns about libraries that are missing or different', () => {
   assert.match(titles, /Not built into the phone app: gradle$/m);
 });
 
+test('lists missing libraries with the version the project uses', () => {
+  assert.deepEqual(missingLibraries(project(['expo-camera', 'gradle', 'js-only', 'not-installed']), phone), [{ name: 'gradle', version: '1.0.0' }]);
+});
+
 test('names the library in the phone app that does the same job', () => {
   add('react-native-argon2', '2.0.1', { 'android/build.gradle': '' });
   const checks = checkVersions(project(['react-native-argon2']), phone);
   assert.deepEqual(checks.map((c) => c.title), [
-    'Not built into the phone app: react-native-argon2',
-    'react-native-quick-crypto does the job of react-native-argon2',
+    'react-native-argon2 is not in the phone app, but react-native-quick-crypto does the same job',
   ]);
-  assert.match(checks[1].fix!, /pnpm exec expo install react-native-quick-crypto$/);
+  assert.match(checks[0].fix!, /pnpm exec expo install react-native-quick-crypto$/);
 });
 
 test('another Expo version stops the check with the right advice', () => {

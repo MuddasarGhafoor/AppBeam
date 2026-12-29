@@ -5,17 +5,20 @@ import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
+import { addMissing } from './add.ts';
 import { announce, describe } from './announce.ts';
 import { checkFirewall, checkVersions, type Check, type PhoneApp } from './checks.ts';
 import { Dashboard } from './dashboard.ts';
 import { connectedPhones, startMetro, tellPhones } from './metro.ts';
 import { findFreePort, findLanAddress } from './network.ts';
 import { installedPackage, readJson, readProject, type Project } from './project.ts';
+import { runHere } from './run.ts';
 import { bold, cyan, dim, green, plain, red, say, yellow } from './ui.ts';
 
 const HELP = `
   ${bold('beam')}               Run the mobile project in this folder
   ${bold('beam new my-app')}    Make a new mobile project
+  ${bold('beam add')}           Put this project's missing libraries into the phone app
   ${bold('beam doctor')}        Check the project and this laptop, without running
 
   --clear             Start with an empty cache
@@ -46,6 +49,7 @@ export async function main(argv: string[]) {
   const [command, name] = positionals;
   if (command === 'new') return createProject(name);
   if (command === 'doctor') return doctor(name ?? '.');
+  if (command === 'add') return add(name);
 
   const port = values.port === undefined ? 8081 : Number(values.port);
   if (!Number.isInteger(port) || port < 1024 || port > 65000) {
@@ -85,15 +89,13 @@ async function doctor(folder: string) {
   if (checks.some((check) => check.level === 'stop')) process.exitCode = 1;
 }
 
-/** Runs a program with its output in this terminal. */
-function runHere(command: string, args: string[], cwd: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    // Package managers are .cmd files on Windows, which only start through a shell.
-    // Every argument passed here is written in this file or checked by createProject.
-    const child = spawn([command, ...args].join(' '), { cwd, stdio: 'inherit', shell: true });
-    child.once('error', reject);
-    child.once('exit', (code) => (code === 0 ? resolve() : reject(new Error(`${command} stopped with an error.`))));
-  });
+async function add(library: string | undefined) {
+  if (library) throw new Error(`Install ${library} in the project first, then run: beam add`);
+  const project = readProject('.');
+  if (!project.installed) throw new Error(`Install the project's packages first: ${project.packageManager} install`);
+  const [first] = checkVersions(project, phoneApp);
+  if (first.level === 'stop') throw new Error(`${first.title}\n  ${first.fix}`);
+  await addMissing(project, phoneApp);
 }
 
 async function createProject(name: string | undefined) {
