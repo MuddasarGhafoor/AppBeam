@@ -7,8 +7,9 @@ import { AddressSheet } from './src/AddressSheet';
 import { BeamMark } from './src/BeamMark';
 import { Button } from './src/Button';
 import { NewVersionCard } from './src/NewVersionCard';
+import { PinSheet } from './src/PinSheet';
 import { Scanner } from './src/Scanner';
-import { isRunning, loadRecent, ProblemError, readProject, saveRecent, type Project } from './src/projects';
+import { isRunning, loadRecent, LockedError, ProblemError, readProject, saveRecent, type Project } from './src/projects';
 import { useTheme } from './src/theme';
 import { useNearby } from './src/useNearby';
 import app from './app.json';
@@ -31,6 +32,7 @@ function Home() {
   const [opening, setOpening] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'scan' | 'address' | null>(null);
+  const [locked, setLocked] = useState<{ url: string; why: LockedError['why'] } | null>(null);
 
   // Some Wi-Fi networks block discovery. Projects opened before are asked directly,
   // so they still show up as running there.
@@ -48,21 +50,28 @@ function Home() {
     };
   }, [recent]);
 
-  const open = useCallback(async (url: string) => {
+  const open = useCallback(async (url: string, typed?: string) => {
+    // A PIN that worked before is sent again by itself.
+    const saved = recent.find((p) => p.url === url)?.pin;
+    const pin = typed ?? saved;
     setSheet(null);
     setProblem(null);
     setOpening(url);
     try {
-      const project = await readProject(url);
+      const project = await readProject(url, pin);
+      setLocked(null);
       setRecent((list) => saveRecent([project, ...list.filter((p) => p.url !== url)]));
-      await Linking.openURL(openLink(url));
+      await Linking.openURL(openLink(pin ? `${url}/?pin=${pin}` : url));
       // The project replaces this screen. If it fails, Expo shows the reason and comes back here.
     } catch (error) {
+      // An old saved PIN is not a mistake of the person.
+      if (error instanceof LockedError) return setLocked({ url, why: error.why === 'wrong' && !typed ? 'locked' : error.why });
+      setLocked(null);
       setProblem(error instanceof ProblemError ? error.message : 'The project could not be opened. Try again.');
     } finally {
       setOpening(null);
     }
-  }, []);
+  }, [recent]);
 
   const nearbyUrls = nearby.map((p) => p.url);
   const ready = [...nearby, ...recent.filter((p) => running.includes(p.url) && !nearbyUrls.includes(p.url))];
@@ -129,6 +138,9 @@ function Home() {
       </View>
 
       {sheet === 'scan' ? <Scanner onFound={open} onClose={() => setSheet(null)} /> : null}
+      {locked ? (
+        <PinSheet why={locked.why} busy={opening !== null} onPin={(pin) => open(locked.url, pin)} onClose={() => setLocked(null)} />
+      ) : null}
       {sheet === 'address' ? <AddressSheet onFound={open} onClose={() => setSheet(null)} /> : null}
     </View>
   );

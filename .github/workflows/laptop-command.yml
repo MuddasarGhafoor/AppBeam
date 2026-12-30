@@ -1,0 +1,61 @@
+# Tests the beam command and puts it on the "beam" release, where npm installs it from.
+name: Laptop command
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - laptop/**
+      - .github/workflows/laptop-command.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: laptop-command
+  cancel-in-progress: true
+
+jobs:
+  beam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: laptop
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: laptop/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: laptop/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm test
+      - run: pnpm run pack
+
+      - name: Install it the way people do
+        run: |
+          npm install --global ./out/beam.tgz
+          cd /
+          test "$(beam --version)" = "$(node -p "require('$GITHUB_WORKSPACE/laptop/package.json').version")"
+          beam --help
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view beam >/dev/null 2>&1; then
+            # A pre-release never becomes the "latest" one, which is the phone app.
+            gh release create beam --target "$GITHUB_SHA" --prerelease --title "beam, the laptop command" \
+              --notes 'Install or update it with: `npm install -g https://github.com/MuddasarGhafoor/AppBeam/releases/download/beam/beam.tgz`'
+          fi
+          gh release upload beam out/beam.tgz --clobber

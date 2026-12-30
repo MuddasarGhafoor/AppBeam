@@ -107,6 +107,12 @@ export async function addMissing(project: Project, phoneApp: PhoneApp) {
     say(`${green('✓')} AppBeam has every ${replaced.length ? 'other ' : ''}library ${project.name} uses.`);
     return say();
   }
+  if (!fs.existsSync(path.join(phone, 'app.json'))) {
+    const names = wanted.map(({ name }) => name).join(', ');
+    throw new Error(
+      `AppBeam does not have ${names}.\n  Libraries are added in AppBeam's own code: get it from github.com/MuddasarGhafoor/AppBeam and run its beam there.`
+    );
+  }
   const odd = wanted.find((library) => !isSafe(library));
   if (odd) throw new Error(`${odd.name} ${odd.version} is not a normal package version, so it cannot be added.`);
 

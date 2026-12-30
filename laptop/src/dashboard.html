@@ -8,101 +8,240 @@
 <style>
   :root {
     color-scheme: light dark;
-    --bg: light-dark(#f3f4f6, #121417);
-    --card: light-dark(#ffffff, #1b1e23);
+    --bg: light-dark(#eceef1, #101215);
+    --card: light-dark(#ffffff, #1a1d22);
+    --hover: light-dark(#f1f2f5, #262a31);
     --line: light-dark(#dfe2e7, #2c3037);
     --ink: light-dark(#17191c, #f1f2f4);
     --soft: light-dark(#5b626d, #9aa2ae);
+    --thumb: light-dark(#c3c8d0, #434954);
     --sun: #ffc62b;
     --good: light-dark(#1a7f45, #4fce85);
     --warn: light-dark(#8f5b00, #ffc62b);
     --bad: light-dark(#b3261e, #ff8a80);
+    --mono: Consolas, ui-monospace, monospace;
+    --left: 296px;
+    --right: 380px;
   }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
   * { box-sizing: border-box; margin: 0; }
-  body { background: var(--bg); color: var(--ink); font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
-  button, select { font: inherit; color: inherit; }
-  button, select { background: var(--card); border: 1px solid var(--line); border-radius: 8px; min-height: 36px; padding: 0 14px; cursor: pointer; }
-  button:hover, select:hover { border-color: var(--soft); }
-  button:disabled { opacity: .5; cursor: default; }
-  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .main { background: var(--sun); border-color: var(--sun); color: #17191c; font-weight: 600; }
-  .main:hover { border-color: #17191c; }
-
-  header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--card); flex-wrap: wrap; }
-  header svg { width: 30px; height: 30px; flex: none; }
-  header h1 { font-size: 18px; line-height: 1.25; font-weight: 650; }
-  header p { color: var(--soft); font-size: 13px; overflow-wrap: anywhere; }
-  header .buttons { margin-left: auto; display: flex; gap: 8px; }
-
-  main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; padding: 24px; align-items: start; }
-  h2 { font-size: 15px; font-weight: 650; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
-  aside { display: grid; gap: 16px; }
-
-  .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; }
-  .bar h2 { margin-right: auto; }
-  .stage { display: grid; place-items: start center; }
-  .phone { background: #17191c; border-radius: 44px; padding: 11px; box-shadow: 0 1px 0 1px #3a3f47, 0 18px 40px -18px rgb(0 0 0 / .5); overflow: hidden; }
-  .phone > div { background: #fff; border-radius: 33px; overflow: hidden; position: relative; }
-  .phone iframe { border: 0; display: block; transform-origin: 0 0; background: #fff; }
-  .empty { width: 100%; min-height: 420px; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; padding: 24px; }
-  .empty p { color: var(--soft); max-width: 40ch; }
-
-  .connect { display: grid; grid-template-columns: 148px 1fr; gap: 18px; align-items: center; }
-  .qr { background: #fff; padding: 10px; border-radius: 10px; border: 1px solid var(--line); }
-  .qr img { display: block; width: 100%; aspect-ratio: 1; }
-  .connect p { color: var(--soft); font-size: 14px; margin-top: 4px; }
-  .address { font: 600 14px/1.4 Consolas, ui-monospace, monospace; color: var(--ink) !important; overflow-wrap: anywhere; }
+  body { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; background: var(--bg); color: var(--ink); font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  h1, h2, h3 { font-size: inherit; font-weight: 600; }
   ul { list-style: none; padding: 0; }
-  .phones { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
-  .phones li { display: flex; align-items: center; gap: 9px; }
-  .phones li::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--good); }
-  .phones .none { color: var(--soft); }
-  .phones .none::before { background: none; border: 1.5px solid var(--soft); }
+  svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-  .checks { display: grid; gap: 12px; margin-top: 10px; }
-  .checks li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; font-size: 14px; }
-  .checks b { font-weight: 700; }
-  .checks .ok b { color: var(--good); } .checks .warn b { color: var(--warn); } .checks .stop b { color: var(--bad); }
+  button, input { font: inherit; color: inherit; }
+  button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; padding: 0 13px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  button:hover { background: var(--hover); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.icon { width: 34px; padding: 0; border-color: transparent; background: none; color: var(--soft); flex: none; }
+  button.icon:hover { background: var(--hover); color: var(--ink); }
+  button.main { background: var(--sun); border-color: var(--sun); color: #17191c; font-weight: 600; }
+  button.main:hover { background: #f5b90f; }
+
+  /* Slim scrollbars instead of the ones Windows draws. */
+  .scroll { overflow: auto; overscroll-behavior: contain; }
+  .scroll::-webkit-scrollbar { width: 12px; height: 12px; }
+  .scroll::-webkit-scrollbar-thumb { background: var(--thumb); border: 4px solid transparent; border-radius: 8px; background-clip: padding-box; }
+  .scroll::-webkit-scrollbar-thumb:hover { background-color: var(--soft); }
+  @supports not selector(::-webkit-scrollbar) { .scroll { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; } }
+
+  /* The sides are equally wide, so the middle is the middle of the window. */
+  header { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: 16px; height: 56px; padding: 0 12px 0 16px; background: var(--card); border-bottom: 1px solid var(--line); }
+  header > div { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  header > div:last-child { justify-content: flex-end; }
+  .brand svg { width: 28px; height: 28px; flex: none; }
+  header h1 { font-size: 16px; white-space: nowrap; }
+  .status { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--soft); flex: none; }
+  .running .dot, .dot.on { background: var(--good); }
+  .stopped .dot { background: var(--bad); }
+  #folder { color: var(--soft); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  main { display: grid; grid-template-columns: var(--left) minmax(0, 1fr) var(--right); min-height: 0; }
+  main.left-closed { --left: 52px; }
+  main.right-closed { --right: 52px; }
+  .side { background: var(--card); min-width: 0; min-height: 0; }
+  #left { border-right: 1px solid var(--line); }
+  #right { border-left: 1px solid var(--line); }
+  .panel { display: flex; flex-direction: column; height: 100%; min-width: 0; }
+  .top { display: flex; align-items: center; gap: 4px; height: 50px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line); flex: none; }
+  .top h2 { margin-right: auto; }
+  .rail { display: none; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0; }
+  .left-closed #left .panel, .right-closed #right .panel { display: none; }
+  .left-closed #left .rail, .right-closed #right .rail { display: flex; }
+  .rail button { position: relative; }
+  .badge { position: absolute; top: 0; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--ink); color: var(--card); font-size: 11px; line-height: 16px; font-weight: 600; }
+  .badge.bad { background: var(--bad); }
+
+  details { border-bottom: 1px solid var(--line); }
+  details:last-child { border-bottom: 0; }
+  summary { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 16px; cursor: pointer; font-weight: 600; list-style: none; user-select: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover { background: var(--hover); }
+  summary:focus-visible { outline-offset: -2px; }
+  summary span { margin-left: auto; color: var(--soft); font-weight: 400; font-size: 13px; }
+  summary .i { color: var(--soft); transition: rotate .15s; }
+  details[open] summary .i { rotate: 180deg; }
+  .body { padding: 2px 16px 16px; }
+
+  .qr { width: 168px; background: #fff; padding: 10px; border: 1px solid var(--line); border-radius: 10px; margin: 0 auto 12px; }
+  .qr img { display: block; width: 100%; aspect-ratio: 1; }
+  .hint { color: var(--soft); font-size: 13px; }
+  .field { display: flex; align-items: center; min-height: 36px; margin-top: 12px; padding-left: 11px; border: 1px solid var(--line); border-radius: 8px; font: 600 13px var(--mono); }
+  .field > span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; cursor: pointer; }
+  .switch input { appearance: none; width: 38px; height: 22px; border-radius: 11px; background: var(--thumb); position: relative; cursor: pointer; flex: none; transition: background .15s; }
+  .switch input::before { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 16px; border-radius: 50%; background: #fff; transition: translate .15s; }
+  .switch input:checked { background: var(--good); }
+  .switch input:checked::before { translate: 16px 0; }
+  #pin span { font-size: 20px; letter-spacing: 6px; }
+  #pin button { font: 13px "Segoe UI", system-ui, sans-serif; border: 0; border-left: 1px solid var(--line); border-radius: 0 7px 7px 0; background: none; }
+  #pin button:hover { background: var(--hover); }
+
+  .phones li { display: flex; align-items: center; gap: 9px; }
+  .checks { display: grid; gap: 11px; }
+  .checks li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; }
+  .checks .i { margin-top: 2px; }
+  .checks .ok .i { color: var(--good); } .checks .warn .i { color: var(--warn); } .checks .stop .i { color: var(--bad); }
   .checks small { display: block; font-size: 13px; color: var(--soft); overflow-wrap: anywhere; }
 
-  .logs { height: 260px; overflow: auto; margin-top: 10px; font: 12.5px/1.6 Consolas, ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .logs .error { color: var(--bad); } .logs .warn { color: var(--warn); }
-  .logs:empty::before { content: "Messages from your app show up here."; color: var(--soft); font-family: "Segoe UI", system-ui, sans-serif; font-size: 14px; }
-  .note { position: fixed; bottom: 20px; left: 50%; translate: -50% 0; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-size: 14px; }
-  [hidden] { display: none !important; }
-  @media (max-width: 960px) { main { grid-template-columns: minmax(0, 1fr); padding: 16px; } aside { order: -1; } header { padding: 14px 16px; } }
-  @media (max-width: 440px) { .connect { grid-template-columns: 1fr; } .qr { width: 180px; } header .buttons { margin-left: 0; } }
+  #preview { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .tools { display: flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 12px; flex: none; }
+  .tabs { display: flex; background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 2px; }
+  .tabs button { min-height: 28px; padding: 0 11px; border: 0; background: none; border-radius: 6px; color: var(--soft); }
+  .tabs button:hover { color: var(--ink); }
+  .tabs button[aria-pressed="true"] { background: var(--hover); color: var(--ink); font-weight: 600; }
+  .stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 6px 24px 24px; overflow: hidden; }
+  .phone { background: #17191c; border-radius: 40px; padding: 10px; border: 1px solid #3a3f47; }
+  #screen { background: #fff; border-radius: 30px; overflow: hidden; }
+  iframe { border: 0; display: block; transform-origin: 0 0; background: #fff; }
+  .empty { display: grid; justify-items: center; gap: 10px; text-align: center; }
+  .empty h2 { font-size: 18px; }
+  .empty p { color: var(--soft); max-width: 40ch; }
+  .empty button { margin-top: 6px; }
+
+  .filter { display: flex; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .filter .tabs { flex: none; }
+  .filter .tabs button { padding: 0 9px; font-size: 13px; }
+  .search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; padding: 0 9px; border: 1px solid var(--line); border-radius: 9px; color: var(--soft); }
+  .search:focus-within { border-color: var(--soft); }
+  .search .i { width: 15px; height: 15px; }
+  .search input { width: 100%; min-width: 0; border: 0; background: none; color: var(--ink); outline: 0; }
+  .messages { position: relative; flex: 1; min-height: 0; }
+  .logs { height: 100%; padding: 6px 0; font: 12.5px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .logs div { padding: 1px 8px 1px 13px; border-left: 3px solid transparent; }
+  .logs .error { color: var(--bad); border-color: var(--bad); }
+  .logs .warn { color: var(--warn); border-color: var(--warn); }
+  .quiet { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; text-align: center; color: var(--soft); pointer-events: none; }
+  #newest { position: absolute; bottom: 14px; left: 50%; translate: -50% 0; border-color: var(--thumb); }
+  .note { position: fixed; bottom: 22px; left: 50%; translate: -50% 0; background: var(--ink); color: var(--card); padding: 10px 16px; border-radius: 8px; }
+
+  @media (max-width: 1240px) { :root { --left: 264px; --right: 330px; } }
+  @media (max-width: 900px) {
+    body { height: auto; min-height: 100dvh; overflow: auto; }
+    header { position: sticky; top: 0; z-index: 1; }
+    main, main.left-closed, main.right-closed { display: flex; flex-direction: column; }
+    #left, #right { border: 0; border-top: 1px solid var(--line); }
+    #preview { height: calc(100dvh - 56px); flex: none; }
+    #right .panel { height: 70dvh; }
+    .rail { flex-direction: row; padding: 8px 12px; }
+  }
+  @media (max-width: 560px) {
+    header { grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; }
+    .status span:last-child, #folder { display: none; }
+    header h1 { overflow: hidden; text-overflow: ellipsis; }
+    .tools { gap: 2px; padding: 0 6px; } .tabs button { padding: 0 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
+<svg hidden>
+  <symbol id="i-left" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M9.5 4v16M15.5 10l-2 2 2 2"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M14.5 4v16M8.5 10l2 2-2 2"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 20h2M20 18v2h-1"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4zM12 10v4M12 17v.01"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11.5h-9L6.5 20v-3.500H4zM8 9h8M8 12.500h5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 5.500V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9.500a1 1 0 0 0 1 1h.5"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.500h5V7M6.5 7l.8 12.500h9.400L17.5 7M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-turn" viewBox="0 0 24 24"><path d="M19 8.500A8 8 0 1 0 20 12M19.5 4v4.500H15"/></symbol>
+  <symbol id="i-tab" viewBox="0 0 24 24"><path d="M13 5h6v6M19 5l-8.5 8.500M10 5H5v14h14v-5"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol>
+</svg>
+
 <header>
-  <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffc62b"/><path d="M5.3 16 17.5 7.4v17.2z" fill="#fff3cf"/><circle cx="5.9" cy="16" r="1.45" fill="#17191c"/><rect x="16.3" y="5.9" width="11.6" height="20.2" rx="2.75" fill="#17191c"/><rect x="17.9" y="7.5" width="8.4" height="17" rx="1.4" fill="#fff3cf"/></svg>
-  <div>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffc62b"/><path d="M5.3 16 17.5 7.4v17.2z" fill="#fff3cf"/><circle cx="5.9" cy="16" r="1.45" fill="#17191c"/><rect x="16.3" y="5.9" width="11.6" height="20.2" rx="2.75" fill="#17191c"/><rect x="17.9" y="7.5" width="8.4" height="17" rx="1.4" fill="#fff3cf"/></svg>
     <h1 id="name">AppBeam</h1>
-    <p id="status" role="status">Connecting</p>
   </div>
-  <div class="buttons">
+  <div>
+    <p class="status" id="status" role="status"><span class="dot"></span><span id="word">Connecting</span></p>
+    <p id="folder"></p>
+  </div>
+  <div>
+    <button class="icon" id="theme" title="Light or dark" aria-label="Light or dark"><svg class="i"><use href="#i-theme"/></svg></button>
     <button id="menu" title="Opens the developer menu on the phone">Phone menu</button>
     <button id="reload" class="main">Reload</button>
   </div>
 </header>
 
-<main>
-  <section aria-label="Preview">
-    <div class="bar">
-      <h2>In the browser</h2>
-      <label><span hidden>Phone size</span>
-        <select id="size" aria-label="Phone size">
-          <option value="412x915">Android phone</option>
-          <option value="360x640">Small Android phone</option>
-          <option value="393x852">iPhone</option>
-          <option value="800x1280">Tablet</option>
-        </select>
-      </label>
-      <button id="turn">Turn</button>
+<main id="main">
+  <aside class="side" id="left" aria-label="Phone">
+    <div class="rail">
+      <button class="icon" data-side="left" title="Show the phone panel" aria-label="Show the phone panel" aria-expanded="false"><svg class="i"><use href="#i-right"/></svg></button>
+      <button class="icon" data-side="left" data-open="connect" title="Connect" aria-label="Connect"><svg class="i"><use href="#i-code"/></svg></button>
+      <button class="icon" data-side="left" data-open="phoneList" title="Phones" aria-label="Phones"><svg class="i"><use href="#i-phone"/></svg><b class="badge" id="phoneBadge" hidden></b></button>
+      <button class="icon" data-side="left" data-open="checkList" title="Checks" aria-label="Checks"><svg class="i"><use href="#i-ok"/></svg><b class="badge bad" id="checkBadge" hidden></b></button>
     </div>
-    <div class="stage">
+    <div class="panel">
+      <div class="top"><h2>Your phone</h2><button class="icon" data-side="left" title="Hide this panel" aria-label="Hide the phone panel" aria-expanded="true"><svg class="i"><use href="#i-left"/></svg></button></div>
+      <div class="scroll">
+        <details open id="connect">
+          <summary>Connect <span></span><svg class="i"><use href="#i-down"/></svg></summary>
+          <div class="body">
+            <div class="qr"><img id="qr" alt="Code that opens the project on the phone"></div>
+            <p class="hint">Open AppBeam on the phone and tap the project, or scan this code. Use the same Wi-Fi as this laptop.</p>
+            <div class="field"><span id="address"></span><button class="icon" id="copyAddress" title="Copy the address" aria-label="Copy the address"><svg class="i"><use href="#i-copy"/></svg></button></div>
+            <label class="switch"><span>Ask for a PIN</span><input type="checkbox" role="switch" id="usePin"></label>
+            <div id="pinOn" hidden>
+              <div class="field" id="pin"><span id="digits"></span><button id="newPin" title="Phones that are in now have to enter the new one">New PIN</button></div>
+              <p class="hint" style="margin-top:8px">Other people on this Wi-Fi need it to open the project. The code above already has it.</p>
+            </div>
+          </div>
+        </details>
+        <details open id="phoneList">
+          <summary>Phones <span id="phoneCount"></span><svg class="i"><use href="#i-down"/></svg></summary>
+          <ul class="body phones" id="phones" aria-live="polite"></ul>
+        </details>
+        <details open id="checkList">
+          <summary>Checks <span id="checkCount"></span><svg class="i"><use href="#i-down"/></svg></summary>
+          <ul class="body checks" id="checks"></ul>
+        </details>
+      </div>
+    </div>
+  </aside>
+
+  <section id="preview" aria-label="Preview">
+    <div class="tools">
+      <div class="tabs" id="sizes" role="group" aria-label="Phone size">
+        <button data-size="412x915">Android</button>
+        <button data-size="360x640">Small</button>
+        <button data-size="393x852">iPhone</button>
+        <button data-size="800x1280">Tablet</button>
+      </div>
+      <button class="icon" id="turn" title="Turn the phone" aria-label="Turn the phone"><svg class="i"><use href="#i-turn"/></svg></button>
+      <button class="icon" id="tab" title="Open the preview in its own tab" aria-label="Open the preview in its own tab"><svg class="i"><use href="#i-tab"/></svg></button>
+    </div>
+    <div class="stage" id="stage">
       <div class="phone" id="phone" hidden><div id="screen"><iframe id="frame" title="App preview"></iframe></div></div>
       <div class="empty" id="empty">
         <h2 id="emptyTitle">Starting</h2>
@@ -112,77 +251,112 @@
     </div>
   </section>
 
-  <aside>
-    <section class="card" aria-label="Phone">
-      <div class="connect">
-        <div class="qr"><img id="qr" alt="Code that opens the project on the phone"></div>
-        <div>
-          <h2>On your phone</h2>
-          <p>Open AppBeam and tap the project, or scan this code. Same Wi-Fi as this laptop.</p>
-          <p class="address" id="address"></p>
-        </div>
+  <aside class="side" id="right" aria-label="Messages">
+    <div class="rail">
+      <button class="icon" data-side="right" title="Show messages" aria-label="Show messages" aria-expanded="false"><svg class="i"><use href="#i-left"/></svg></button>
+      <button class="icon" data-side="right" title="Messages" aria-label="Messages"><svg class="i"><use href="#i-chat"/></svg><b class="badge bad" id="errorBadge" hidden></b></button>
+    </div>
+    <div class="panel">
+      <div class="top"><h2>Messages</h2>
+        <button class="icon" id="copy" title="Copy the messages shown" aria-label="Copy the messages shown"><svg class="i"><use href="#i-copy"/></svg></button>
+        <button class="icon" id="clear" title="Clear messages" aria-label="Clear messages"><svg class="i"><use href="#i-bin"/></svg></button>
+        <button class="icon" data-side="right" title="Hide this panel" aria-label="Hide messages" aria-expanded="true"><svg class="i"><use href="#i-right"/></svg></button>
       </div>
-      <ul class="phones" id="phones" aria-live="polite"></ul>
-    </section>
-    <section class="card">
-      <h2>Checks</h2>
-      <ul class="checks" id="checks"></ul>
-    </section>
-    <section class="card">
-      <div class="bar" style="margin:0"><h2>Messages</h2><button id="clear">Clear</button></div>
-      <div class="logs" id="logs" tabindex="0" role="log" aria-label="Messages"></div>
-    </section>
+      <div class="filter">
+        <div class="tabs" id="levels" role="group" aria-label="Which messages">
+          <button data-level="">All</button>
+          <button data-level="warn">Warnings</button>
+          <button data-level="error">Errors</button>
+        </div>
+        <label class="search"><svg class="i"><use href="#i-find"/></svg><input id="search" type="text" placeholder="Search" aria-label="Search messages" spellcheck="false"></label>
+      </div>
+      <div class="messages">
+        <div class="logs scroll" id="logs" tabindex="0" role="log" aria-label="Messages"></div>
+        <p class="quiet" id="quiet"></p>
+        <button id="newest" hidden>Newest<svg class="i"><use href="#i-down"/></svg></button>
+      </div>
+    </div>
   </aside>
 </main>
 <div class="note" id="note" role="alert" hidden></div>
 
 <script>
   const $ = (id) => document.getElementById(id);
+  const all = (query) => document.querySelectorAll(query);
+  /** Choices about this page, kept in the browser. */
+  const saved = { theme: '', size: '412x915', left: true, right: true, closed: [], ...JSON.parse(localStorage.getItem('appbeam') ?? '{}') };
+  const save = (change) => localStorage.setItem('appbeam', JSON.stringify(Object.assign(saved, change)));
+
   let state = null;
   let turned = false;
+  let level = '';
+  /** Whether the newest message is in view, so the next one is too. */
+  let follow = true;
+  let link = '';
   let noteTimer;
 
   function note(text) {
     $('note').textContent = text;
     $('note').hidden = false;
     clearTimeout(noteTimer);
-    noteTimer = setTimeout(() => ($('note').hidden = true), 5000);
+    noteTimer = setTimeout(() => ($('note').hidden = true), 4000);
   }
-
-  function item(className, parts) {
-    const li = document.createElement('li');
-    li.className = className;
-    li.append(...parts);
-    return li;
-  }
-  function element(tag, text) {
+  function element(tag, text = '', className = '') {
     const el = document.createElement(tag);
     el.textContent = text;
+    el.className = className;
     return el;
   }
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', '#i-' + name);
+    svg.classList.add('i');
+    svg.append(use);
+    return svg;
+  }
+  function badge(id, count) {
+    $(id).textContent = count;
+    $(id).hidden = !count;
+  }
+  const copy = (text, done) => navigator.clipboard.writeText(text).then(() => note(done), () => note('The browser did not allow copying.'));
 
   function show(next) {
-    const first = !state;
     state = next;
-    document.title = `${state.name} · AppBeam`;
+    document.title = state.name + ' · AppBeam';
     $('name').textContent = state.name;
-    const words = { starting: 'Starting', running: 'Running', stopped: 'Stopped' };
-    $('status').textContent = `${words[state.status]} · ${state.folder}`;
-    $('address').textContent = state.url.replace('http://', '');
-    if (first) $('qr').src = '/qr.svg';
+    $('word').textContent = { starting: 'Starting', running: 'Running', stopped: 'Stopped' }[state.status];
+    $('status').className = 'status ' + state.status;
+    $('folder').textContent = $('folder').title = state.folder;
     $('reload').disabled = $('menu').disabled = state.status !== 'running';
 
+    $('address').textContent = state.url.replace('http://', '');
+    if (state.link !== link) $('qr').src = '/qr.svg?' + encodeURIComponent((link = state.link));
+    $('usePin').checked = !!state.pin;
+    $('usePin').disabled = $('newPin').disabled = state.status === 'stopped';
+    $('pinOn').hidden = !state.pin;
+    $('digits').textContent = state.pin ?? '';
+
     $('phones').replaceChildren(
-      ...(state.phones.length
-        ? state.phones.map((name) => item('', [`${name} is connected`]))
-        : [item('none', ['No phone connected yet'])])
+      ...(state.phones.length ? state.phones : ['No phone has it open yet']).map((name) => {
+        const row = element('li');
+        row.append(element('span', '', state.phones.length ? 'dot on' : 'dot'), name);
+        return row;
+      })
     );
-    const marks = { ok: '✓', warn: '!', stop: '✗' };
+    $('phoneCount').textContent = state.phones.length || '';
+    badge('phoneBadge', state.phones.length);
+
+    const open = state.checks.filter((check) => check.level !== 'ok').length;
+    $('checkCount').textContent = open ? open + ' to look at' : 'All good';
+    badge('checkBadge', open);
     $('checks').replaceChildren(
       ...state.checks.map((check) => {
+        const row = element('li', '', check.level);
         const text = element('div', check.title);
         if (check.fix) text.append(element('small', check.fix));
-        return item(check.level, [element('b', marks[check.level]), text]);
+        row.append(icon(check.level), text);
+        return row;
       })
     );
     showPreview();
@@ -192,7 +366,7 @@
     const on = state.status === 'running' && state.web === 'ready';
     $('phone').hidden = !on;
     $('empty').hidden = on;
-    $('size').disabled = $('turn').disabled = !on;
+    for (const button of all('.tools button')) button.disabled = !on;
     if (on) {
       if (!$('frame').src) $('frame').src = state.webUrl;
       fit();
@@ -210,25 +384,47 @@
     $('addWeb').hidden = !(state.status === 'running' && state.web === 'missing');
   }
 
-  /** Real phone width and height, scaled down to what fits beside the panel. */
+  /** Real phone width and height, scaled down to the room between the panels. */
   function fit() {
-    let [width, height] = $('size').value.split('x').map(Number);
+    let [width, height] = saved.size.split('x').map(Number);
     if (turned) [width, height] = [height, width];
-    const room = $('phone').parentElement.clientWidth - 22;
-    const scale = Math.min(1, room / width, Math.max(420, innerHeight - 190) / height);
-    Object.assign($('frame').style, { width: `${width}px`, height: `${height}px`, transform: `scale(${scale})` });
-    Object.assign($('screen').style, { width: `${width * scale}px`, height: `${height * scale}px` });
+    const room = $('stage');
+    const scale = Math.min(1, (room.clientWidth - 70) / width, (room.clientHeight - 52) / height);
+    Object.assign($('frame').style, { width: width + 'px', height: height + 'px', transform: 'scale(' + scale + ')' });
+    Object.assign($('screen').style, { width: width * scale + 'px', height: height * scale + 'px' });
+    for (const button of all('#sizes button')) button.ariaPressed = button.dataset.size === saved.size;
   }
 
+  const fits = (row) => (!level || row.className === level) && row.textContent.toLowerCase().includes($('search').value.trim().toLowerCase());
+  const isAtEnd = () => $('logs').scrollHeight - $('logs').scrollTop - $('logs').clientHeight < 40;
+  const toEnd = () => ($('logs').scrollTop = $('logs').scrollHeight);
+
+  function count() {
+    const rows = [...$('logs').children];
+    for (const button of all('#levels button')) {
+      const { level: name } = button.dataset;
+      const found = name && rows.filter((row) => row.className === name).length;
+      button.textContent = { '': 'All', warn: 'Warnings', error: 'Errors' }[name] + (found ? ' ' + found : '');
+      button.ariaPressed = name === level;
+    }
+    badge('errorBadge', rows.filter((row) => row.className === 'error').length);
+    $('quiet').hidden = rows.some((row) => !row.hidden);
+    $('quiet').textContent = rows.length ? 'Nothing matches.' : 'Messages from your app show up here.';
+    $('copy').disabled = !$('quiet').hidden;
+    $('clear').disabled = !rows.length;
+  }
+  function filter() {
+    for (const row of $('logs').children) row.hidden = !fits(row);
+    count();
+    toEnd();
+  }
   function log(line) {
-    const box = $('logs');
-    const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-    const row = element('div', line);
-    if (/^\s*(ERROR|error:|✗|Error:)/.test(line)) row.className = 'error';
-    else if (/^\s*(WARN|warning:)/i.test(line)) row.className = 'warn';
-    box.append(row);
-    while (box.childElementCount > 500) box.firstElementChild.remove();
-    if (atEnd) box.scrollTop = box.scrollHeight;
+    const row = element('div', line.replace(/^ /, ''), /^\s*(ERROR|error:|✗|Error:)/.test(line) ? 'error' : /^\s*(WARN|warning:)/i.test(line) ? 'warn' : '');
+    row.hidden = !fits(row);
+    $('logs').append(row);
+    while ($('logs').childElementCount > 500) $('logs').firstElementChild.remove();
+    if (follow) toEnd();
+    count();
   }
 
   async function ask(path) {
@@ -237,23 +433,66 @@
       if (!response.ok) throw new Error(await response.text());
       return true;
     } catch (error) {
-      note(error.message || 'AppBeam is not running.');
+      note(error instanceof TypeError ? 'AppBeam is not running.' : error.message);
       return false;
     }
   }
+
+  function panel(side, open) {
+    $('main').classList.toggle(side + '-closed', !open);
+    save({ [side]: open });
+  }
+
+  for (const button of all('[data-side]')) {
+    button.onclick = () => {
+      const { side, open } = button.dataset;
+      const show = !saved[side];
+      panel(side, show);
+      if (open) $(open).open = true;
+      // The button that was pressed is gone now, so the focus moves to the one that undoes it.
+      $(side).querySelector(show ? '.panel [data-side]' : '.rail [data-side]').focus({ focusVisible: false });
+      if (open) $(open).scrollIntoView({ block: 'nearest' });
+      if (side === 'right') toEnd();
+    };
+  }
+  for (const part of all('details')) {
+    part.open = !saved.closed.includes(part.id);
+    part.ontoggle = () => save({ closed: [...all('details:not([open])')].map((closed) => closed.id) });
+  }
+  for (const button of all('#sizes button')) button.onclick = () => { save({ size: button.dataset.size }); fit(); };
+  for (const button of all('#levels button')) button.onclick = () => { level = button.dataset.level; filter(); };
 
   $('reload').onclick = async () => {
     if ((await ask('/reload')) && $('frame').src) $('frame').src = state.webUrl;
   };
   $('menu').onclick = () => (state.phones.length ? ask('/menu') : note('No phone has the project open.'));
   $('addWeb').onclick = () => ask('/web');
-  $('clear').onclick = () => $('logs').replaceChildren();
+  $('usePin').onchange = async () => {
+    if (!(await ask($('usePin').checked ? '/pin/on' : '/pin/off'))) $('usePin').checked = !!state.pin;
+  };
+  $('newPin').onclick = () => ask('/pin/new');
+  $('copyAddress').onclick = () => copy($('address').textContent, 'Address copied');
+  $('copy').onclick = () => copy([...$('logs').children].filter((row) => !row.hidden).map((row) => row.textContent).join('\n'), 'Messages copied');
+  $('clear').onclick = () => { $('logs').replaceChildren(); count(); };
+  $('search').oninput = filter;
+  $('newest').onclick = toEnd;
+  $('logs').onscroll = () => ($('newest').hidden = follow = isAtEnd());
   $('turn').onclick = () => { turned = !turned; fit(); };
-  $('size').onchange = fit;
-  addEventListener('resize', () => state && !$('phone').hidden && fit());
+  $('tab').onclick = () => open(state.webUrl, '_blank', 'noopener');
+  $('theme').onclick = () => {
+    const dark = saved.theme ? saved.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    save({ theme: dark ? 'light' : 'dark' });
+    document.documentElement.dataset.theme = saved.theme;
+  };
+  document.documentElement.dataset.theme = saved.theme;
+  panel('left', saved.left);
+  panel('right', saved.right);
+  count();
+  new ResizeObserver(() => $('phone').hidden || fit()).observe($('stage'));
+  new ResizeObserver(() => follow && toEnd()).observe($('logs'));
 
   const events = new EventSource('/events');
-  events.addEventListener('open', () => $('logs').replaceChildren());
+  events.addEventListener('open', () => { $('logs').replaceChildren(); count(); });
   events.addEventListener('state', (event) => show(JSON.parse(event.data)));
   events.addEventListener('log', (event) => log(JSON.parse(event.data)));
   events.onerror = () => state && show({ ...state, status: 'stopped', phones: [] });

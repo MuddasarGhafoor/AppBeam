@@ -1,18 +1,24 @@
+function unwrap(text: string): string | null {
+  const value = text.trim();
+  const wrapped = /^[a-z][a-z0-9+.-]*:\/\/[^?]*\?(?:.*&)?(?:url|__expo_url)=([^&]+)/i.exec(value);
+  if (!wrapped) return value;
+  try {
+    return decodeURIComponent(wrapped[1]);
+  } catch {
+    return null;
+  }
+}
+
+/** The PIN inside a scanned code, so nobody has to type it. */
+export const readPin = (text: string): string | null => /[?&]pin=(\d{4})(?:&|$)/.exec(unwrap(text) ?? '')?.[1] ?? null;
+
 /**
  * Turns whatever was scanned or typed into the address of a project:
  * an AppBeam code, an Expo code, a web address, or just "192.168.1.20".
  */
 export function readAddress(text: string): string | null {
-  let value = text.trim();
-
-  const wrapped = /^[a-z][a-z0-9+.-]*:\/\/[^?]*\?(?:.*&)?(?:url|__expo_url)=([^&]+)/i.exec(value);
-  if (wrapped) {
-    try {
-      value = decodeURIComponent(wrapped[1]);
-    } catch {
-      return null;
-    }
-  }
+  const value = unwrap(text);
+  if (value === null) return null;
 
   const match = /^(?:(https?|exps?):\/\/)?([a-z0-9.-]+)(?::(\d{1,5}))?(?:[/?#].*)?$/i.exec(value);
   if (!match) return null;

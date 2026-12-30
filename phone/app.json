@@ -2,7 +2,7 @@
   "expo": {
     "name": "AppBeam",
     "slug": "appbeam",
-    "version": "0.1.6",
+    "version": "0.1.7",
     "scheme": "appbeam",
     "orientation": "default",
     "icon": "./assets/icon.png",

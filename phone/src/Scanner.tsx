@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking, Modal, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { readAddress } from './address';
+import { readAddress, readPin } from './address';
 import { Button } from './Button';
 import { useTheme } from './theme';
 
-export function Scanner({ onFound, onClose }: { onFound: (url: string) => void; onClose: () => void }) {
+export function Scanner({ onFound, onClose }: { onFound: (url: string, pin?: string) => void; onClose: () => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [permission, askPermission] = useCameraPermissions();
@@ -23,7 +23,7 @@ export function Scanner({ onFound, onClose }: { onFound: (url: string) => void; 
     if (!url) return setWrongCode(true);
     // The camera reports the same code many times a second.
     found.current = true;
-    onFound(url);
+    onFound(url, readPin(text) ?? undefined);
   };
 
   return (

@@ -21,7 +21,7 @@ function add(name: string, version: string, files: Record<string, string> = {}) 
 }
 
 const project = (dependencies: string[], sdk = 58): Project => ({
-  root, name: 'x', slug: 'x', sdk, installed: true, packageManager: 'pnpm', plugins: [],
+  root, name: 'x', slug: 'x', version: '1.0.0', android: {}, sdk, installed: true, packageManager: 'pnpm', plugins: [],
   dependencies: Object.fromEntries(dependencies.map((name) => [name, '*'])),
 });
 const phone = { version: '0.1.4', sdk: 58, packages: { 'react-native': '0.88.2', 'expo-camera': '58.0.15' } };

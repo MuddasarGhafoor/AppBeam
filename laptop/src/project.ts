@@ -9,6 +9,8 @@ export type Project = {
   root: string;
   name: string;
   slug: string;
+  version: string;
+  android: { package?: string; versionCode?: number };
   /** Major Expo SDK version, for example 58. Null when Expo is not installed yet. */
   sdk: number | null;
   dependencies: Record<string, string>;
@@ -66,6 +68,8 @@ export function readProject(folder: string): Project {
 
   let name = pkg.name ?? path.basename(root);
   let slug = name;
+  let version = pkg.version ?? '1.0.0';
+  let android: Project['android'] = {};
   let plugins: Plugin[] = [];
   if (expo) {
     // Expo's own reader, so app.json and app.config.ts both work.
@@ -75,6 +79,8 @@ export function readProject(folder: string): Project {
       const { exp } = getConfig(root, { skipSDKVersionRequirement: true });
       name = exp.name ?? name;
       slug = exp.slug ?? slug;
+      version = exp.version ?? version;
+      android = exp.android ?? {};
       plugins = exp.plugins ?? [];
     } catch (error) {
       const reason = (error as Error).message;
@@ -90,6 +96,8 @@ export function readProject(folder: string): Project {
     root,
     name,
     slug,
+    version,
+    android,
     sdk,
     dependencies,
     plugins,

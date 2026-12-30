@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { openLink, readAddress } from '../src/address.ts';
+import { openLink, readAddress, readPin } from '../src/address.ts';
 
 test('reads every kind of code and address', () => {
   const home = 'http://192.168.1.20:8081';
@@ -14,6 +14,15 @@ test('reads every kind of code and address', () => {
   assert.equal(readAddress('my-laptop.local:8081'), 'http://my-laptop.local:8081');
   assert.equal(readAddress('https://abc.exp.direct'), 'https://abc.exp.direct');
   assert.equal(readAddress('exps://abc.exp.direct'), 'https://abc.exp.direct');
+});
+
+test('reads the PIN from a code, and only from there', () => {
+  const locked = openLink('http://192.168.1.20:8081/?pin=0482');
+  assert.equal(readAddress(locked), 'http://192.168.1.20:8081');
+  assert.equal(readPin(locked), '0482');
+  assert.equal(readPin(openLink('http://192.168.1.20:8081')), null);
+  assert.equal(readPin('http://192.168.1.20:8081/?pin=12'), null);
+  assert.equal(readPin('appbeam://?url=%E0%A4%A'), null);
 });
 
 test('refuses things that are not a project', () => {

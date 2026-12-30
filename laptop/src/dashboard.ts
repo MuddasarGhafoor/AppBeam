@@ -13,6 +13,8 @@ export type State = {
   url: string;
   link: string;
   webUrl: string;
+  /** Phones need this to open the project. Null when nobody is asked. */
+  pin: string | null;
   /** Whether the project has what the browser preview needs. */
   web: 'ready' | 'missing' | 'installing';
   phones: string[];
@@ -23,6 +25,7 @@ export type Actions = {
   reload: () => Promise<void>;
   menu: () => Promise<void>;
   addWeb: () => Promise<void>;
+  pin: (change: 'on' | 'off' | 'new') => void;
 };
 
 const page = fileURLToPath(new URL('./dashboard.html', import.meta.url));
@@ -108,6 +111,12 @@ export class Dashboard {
         return;
       case 'POST /menu':
         await this.actions.menu();
+        res.writeHead(204).end();
+        return;
+      case 'POST /pin/on':
+      case 'POST /pin/off':
+      case 'POST /pin/new':
+        this.actions.pin(route.slice('POST /pin/'.length) as 'on' | 'off' | 'new');
         res.writeHead(204).end();
         return;
       case 'POST /web':

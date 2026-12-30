@@ -1,0 +1,116 @@
+# Written by "beam build". It lives only on the appbeam-build branch.
+name: Android app
+
+on:
+  push:
+    branches: [appbeam-build]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: appbeam-build
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: {{folder}}
+    env:
+      EXPO_NO_TELEMETRY: 1
+      {{settings}}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Look for the key and the settings
+        env:
+          APPBEAM_KEY: ${{ secrets.APPBEAM_KEY }}
+        run: |
+          missing=
+          for name in APPBEAM_KEY {{names}}; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error title=Not on GitHub yet::Add this in the repository settings, then run beam build again:$missing"
+            exit 1
+          fi
+
+      - name: Make room for the build
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/share/miniconda /usr/local/.ghcup /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 8G /extra-memory
+          sudo chmod 600 /extra-memory
+          sudo mkswap /extra-memory
+          sudo swapon /extra-memory
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Install packages
+        run: |
+          {{install}}
+
+      - name: Make the Android project
+        run: |
+          if [ ! -d android ]; then npx expo prebuild --platform android --no-install; fi
+          {{versionCode}}
+
+      - name: Build
+        working-directory: {{folder}}/android
+        run: |
+          chmod +x gradlew
+          if ! nice -n 10 ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon --max-workers=2 \
+            -PreactNativeArchitectures=armeabi-v7a,arm64-v8a -Pexpo.useLegacyPackaging=true \
+            "-Pkotlin.daemon.jvmargs=-Xmx3g" "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" 2>&1 | tee build.log; then
+            reason=$(sed -n '/What went wrong/,/^\* Try/p' build.log | head -40)
+            reason=${reason:-$(tail -20 build.log)}
+            reason=${reason//'%'/%25}
+            echo "::error title=The build failed::${reason//$'\n'/%0A}"
+            exit 1
+          fi
+
+      - name: Sign
+        env:
+          APPBEAM_KEY: ${{ secrets.APPBEAM_KEY }}
+        run: |
+          export PASSWORD=${APPBEAM_KEY%%.*}
+          echo "::add-mask::$PASSWORD"
+          key=$RUNNER_TEMP/key.p12
+          base64 -d <<< "${APPBEAM_KEY#*.}" > "$key"
+          cp android/app/build/outputs/apk/release/*.apk "{{file}}.apk"
+          cp android/app/build/outputs/bundle/release/*.aab "{{file}}.aab"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias {{alias}} --ks-pass env:PASSWORD "{{file}}.apk"
+          "$tools/apksigner" verify --print-certs "{{file}}.apk"
+          # The template signs with a key everyone has. That signature has to go first.
+          zip -qd "{{file}}.aab" 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/MANIFEST.MF' || true
+          jarsigner -keystore "$key" -storetype PKCS12 -storepass:env PASSWORD -sigalg SHA256withRSA -digestalg SHA-256 "{{file}}.aab" {{alias}}
+          rm "$key"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Install \`{{file}}.apk\` on an Android phone. \`{{file}}.aab\` is the file for the Play Store."
+            echo
+            echo "Built with [AppBeam](https://github.com/MuddasarGhafoor/AppBeam) from commit {{commit}}."
+          } > notes.md
+          if gh release view "{{tag}}" >/dev/null 2>&1; then
+            gh release edit "{{tag}}" --notes-file notes.md
+          else
+            gh release create "{{tag}}" --target "$GITHUB_SHA" --title "{{title}}" --notes-file notes.md
+          fi
+          gh release upload "{{tag}}" "{{file}}.apk" "{{file}}.aab" --clobber

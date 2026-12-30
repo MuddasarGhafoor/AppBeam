@@ -1,6 +1,6 @@
 {
   "name": "appbeam",
-  "version": "0.1.0",
+  "version": "0.1.7",
   "private": true,
   "description": "Run a mobile project on your phone with one command.",
   "type": "module",
@@ -13,13 +13,16 @@
   "scripts": {
     "beam": "node bin/beam.js",
     "typecheck": "tsc --noEmit",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test test/*.test.ts",
+    "pack": "node scripts/pack.mjs"
   },
   "dependencies": {
+    "node-forge": "^1.6.0",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "@types/node-forge": "^1.3.14",
     "@types/qrcode": "^1.5.5",
     "typescript": "~6.0.3"
   },

@@ -83,6 +83,24 @@ jobs:
         # With exec, the script itself gets GitHub's stop signal and can still say what happened.
         run: exec bash scripts/build-app.sh "${{ matrix.code }}" "${{ matrix.file }}"
 
+      # Without the secret the app keeps the public test key, so a copy of this repository also builds.
+      - name: Sign
+        env:
+          APPBEAM_KEY: ${{ secrets.APPBEAM_KEY }}
+        run: |
+          if [ -z "$APPBEAM_KEY" ]; then
+            echo "::warning title=Public test key::Run beam key in the phone folder to give AppBeam a key of its own."
+            exit 0
+          fi
+          export PASSWORD=${APPBEAM_KEY%%.*}
+          echo "::add-mask::$PASSWORD"
+          key=$RUNNER_TEMP/key.p12
+          base64 -d <<< "${APPBEAM_KEY#*.}" > "$key"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias appbeam --ks-pass env:PASSWORD "${{ matrix.file }}"
+          "$tools/apksigner" verify --print-certs "${{ matrix.file }}"
+          rm "$key"
+
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.file }}
@@ -113,7 +131,7 @@ jobs:
           if ! gh release view "v$version" >/dev/null 2>&1; then
             {
               echo "## What's new"
-              git log --format='- %s' "$(git describe --tags --abbrev=0)..HEAD"
+              git log --format='- %s' "$(git describe --tags --match 'v*' --abbrev=0)..HEAD"
               echo
               echo "## Install"
               echo "1. On the phone, download \`appbeam.apk\` below."

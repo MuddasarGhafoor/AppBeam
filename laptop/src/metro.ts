@@ -3,28 +3,34 @@ import { createRequire } from 'node:module';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
 import path from 'node:path';
+import type { LockMessage } from './guard.ts';
 import type { Project } from './project.ts';
+
+// Plain JavaScript in the installed package, TypeScript in the repository.
+const guard = new URL(import.meta.url.endsWith('.ts') ? './guard.ts' : './guard.js', import.meta.url).href;
 
 export type Metro = {
   port: number;
   /** Resolves once the server answers. Rejects if it stops before that. */
   ready: Promise<void>;
   exited: Promise<number | null>;
+  /** Asks phones for this PIN from now on, or for none. */
+  lock: (pin: string | null, keepPhones: boolean) => void;
   stop: () => void;
 };
 
 export function startMetro(
   project: Project,
-  options: { port: number; address: string; clear: boolean; onLine: (line: string) => void }
+  options: { port: number; address: string; clear: boolean; pin: string | null; onLine: (line: string) => void }
 ): Metro {
   const require = createRequire(path.join(project.root, 'package.json'));
-  const args = [require.resolve('expo/bin/cli'), 'start', '--dev-client', '--scheme', 'appbeam', '--lan'];
+  const args = ['--import', guard, require.resolve('expo/bin/cli'), 'start', '--dev-client', '--scheme', 'appbeam', '--lan'];
   args.push('--port', String(options.port));
   if (options.clear) args.push('--clear');
 
   const child: ChildProcess = spawn(process.execPath, args, {
     cwd: project.root,
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     windowsHide: true,
     env: {
       ...process.env,
@@ -34,6 +40,8 @@ export function startMetro(
       EXPO_UNSTABLE_BONJOUR: '0',
       BROWSER: 'none',
       FORCE_COLOR: '1',
+      APPBEAM_GUARD: '1',
+      APPBEAM_PIN: options.pin ?? '',
     },
   });
   for (const stream of [child.stdout!, child.stderr!]) {
@@ -57,7 +65,10 @@ export function startMetro(
     throw new Error('Expo stopped before the project was ready. The lines above say why.');
   })();
 
-  return { port: options.port, ready, exited, stop: () => void (done || child.kill()) };
+  const lock = (pin: string | null, keepPhones: boolean) => {
+    if (!done) child.send({ appbeam: 'lock', pin, keepPhones } satisfies LockMessage);
+  };
+  return { port: options.port, ready, exited, lock, stop: () => void (done || child.kill()) };
 }
 
 async function isRunning(port: number): Promise<boolean> {

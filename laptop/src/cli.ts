@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -7,29 +8,38 @@ import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import { addMissing } from './add.ts';
 import { announce, describe } from './announce.ts';
+import { build, showKey } from './build.ts';
 import { checkFirewall, checkVersions, type Check, type PhoneApp } from './checks.ts';
 import { Dashboard } from './dashboard.ts';
 import { connectedPhones, startMetro, tellPhones } from './metro.ts';
 import { findFreePort, findLanAddress } from './network.ts';
+import { savedPin, savePin } from './home.ts';
+import { openInBrowser } from './open.ts';
 import { installedPackage, readJson, readProject, type Project } from './project.ts';
-import { runHere } from './run.ts';
+import { isInstalled, runHere } from './run.ts';
 import { bold, cyan, dim, green, plain, red, say, yellow } from './ui.ts';
 
 const HELP = `
   ${bold('beam')}               Run the mobile project in this folder
   ${bold('beam new my-app')}    Make a new mobile project
   ${bold('beam add')}           Put this project's missing libraries into the phone app
+  ${bold('beam build')}         Make the app file of this project, on GitHub
+  ${bold('beam key')}           Give GitHub the key that signs this project's app
   ${bold('beam doctor')}        Check the project and this laptop, without running
 
   --clear             Start with an empty cache
   --port 8081         Port for the project
+  --pin               Ask phones for a PIN, --no-pin to stop asking
   --no-open           Do not open the page in the browser
 `;
 
 const phoneApp: PhoneApp = readJson(fileURLToPath(new URL('./phone-app.json', import.meta.url)));
 const WEB_PACKAGES = ['react-dom', 'react-native-web'];
 
-export const phoneLink = (url: string) => `appbeam://expo-development-client/?url=${encodeURIComponent(url)}`;
+export const phoneLink = (url: string, pin: string | null = null) =>
+  `appbeam://expo-development-client/?url=${encodeURIComponent(pin ? `${url}/?pin=${pin}` : url)}`;
+
+const newPin = () => String(randomInt(10_000)).padStart(4, '0');
 
 const hasWeb = (project: Project) => WEB_PACKAGES.every((name) => installedPackage(project.root, name));
 
@@ -37,25 +47,31 @@ export async function main(argv: string[]) {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
+    allowNegative: true,
     options: {
       port: { type: 'string' },
       clear: { type: 'boolean', default: false },
       'no-open': { type: 'boolean', default: false },
+      pin: { type: 'boolean' },
       help: { type: 'boolean', short: 'h', default: false },
+      version: { type: 'boolean', short: 'v', default: false },
     },
   });
   if (values.help) return console.log(HELP);
+  if (values.version) return console.log(readJson(fileURLToPath(new URL('../package.json', import.meta.url))).version);
 
   const [command, name] = positionals;
   if (command === 'new') return createProject(name);
   if (command === 'doctor') return doctor(name ?? '.');
   if (command === 'add') return add(name);
+  if (command === 'build') return build(name ?? '.');
+  if (command === 'key') return showKey(name ?? '.');
 
   const port = values.port === undefined ? 8081 : Number(values.port);
   if (!Number.isInteger(port) || port < 1024 || port > 65000) {
     throw new Error('--port needs a number between 1024 and 65000.');
   }
-  await start(command ?? '.', { port, clear: values.clear, open: !values['no-open'] });
+  await start(command ?? '.', { port, clear: values.clear, open: !values['no-open'], pin: values.pin });
 }
 
 function printCheck(check: Check) {
@@ -107,11 +123,19 @@ async function createProject(name: string | undefined) {
 
   say();
   say(`Making ${bold(name)}...`);
-  await runHere('pnpm', ['create', 'expo', name, '--template', `blank-typescript@sdk-${phoneApp.sdk}`, '--no-install'], process.cwd());
-  // pnpm never runs a library's install script by itself, but it also stops at the first one.
-  fs.writeFileSync(path.join(folder, 'pnpm-workspace.yaml'), 'strictDepBuilds: false\n');
-  await runHere('pnpm', ['install'], folder);
-  await runHere('pnpm', ['exec', 'expo', 'install', ...WEB_PACKAGES], folder);
+  const template = ['--template', `blank-typescript@sdk-${phoneApp.sdk}`, '--no-install'];
+  if (await isInstalled('pnpm')) {
+    await runHere('pnpm', ['create', 'expo', name, ...template], process.cwd());
+    // pnpm never runs a library's install script by itself, but it also stops at the first one.
+    fs.writeFileSync(path.join(folder, 'pnpm-workspace.yaml'), 'strictDepBuilds: false\n');
+    await runHere('pnpm', ['install'], folder);
+    await runHere('pnpm', ['exec', 'expo', 'install', ...WEB_PACKAGES], folder);
+  } else {
+    // npm comes with Node.js, so this works on every laptop that has beam.
+    await runHere('npx', ['--yes', 'create-expo-app@latest', name, ...template], process.cwd());
+    await runHere('npm', ['install'], folder);
+    await runHere('npx', ['expo', 'install', ...WEB_PACKAGES], folder);
+  }
   say();
   say(`${green('✓')} Ready. Now run:`);
   say();
@@ -120,7 +144,7 @@ async function createProject(name: string | undefined) {
   say();
 }
 
-async function start(folder: string, options: { port: number; clear: boolean; open: boolean }) {
+async function start(folder: string, options: { port: number; clear: boolean; open: boolean; pin?: boolean }) {
   let project = readProject(folder);
   if (!project.installed) {
     say();
@@ -138,7 +162,8 @@ async function start(folder: string, options: { port: number; clear: boolean; op
   const port = await findFreePort(options.port);
   const pagePort = await findFreePort(4646, [port]);
   const url = `http://${address ?? '127.0.0.1'}:${port}`;
-  const link = phoneLink(url);
+  let pin = options.pin === false ? null : (savedPin(project.root) ?? (options.pin ? newPin() : null));
+  savePin(project.root, pin);
   const pageUrl = `http://localhost:${pagePort}`;
 
   let stopping = false;
@@ -149,8 +174,9 @@ async function start(folder: string, options: { port: number; clear: boolean; op
       sdk: project.sdk,
       status: 'starting',
       url,
-      link,
+      link: phoneLink(url, pin),
       webUrl: `http://localhost:${port}`,
+      pin,
       web: hasWeb(project) ? 'ready' : 'missing',
       phones: [],
       checks,
@@ -159,6 +185,13 @@ async function start(folder: string, options: { port: number; clear: boolean; op
       reload: () => tellPhones(port, 'reload'),
       menu: () => tellPhones(port, 'devMenu'),
       addWeb: () => addWeb(),
+      pin: (change) => {
+        pin = change === 'off' ? null : change === 'new' || !pin ? newPin() : pin;
+        savePin(project.root, pin);
+        // Turning the PIN on is not meant for the phones already in use. A new PIN is.
+        metro.lock(pin, change !== 'new');
+        dashboard.update({ pin, link: phoneLink(url, pin) });
+      },
     }
   );
   await dashboard.listen(pagePort);
@@ -167,9 +200,11 @@ async function start(folder: string, options: { port: number; clear: boolean; op
     port,
     address: address ?? '127.0.0.1',
     clear: options.clear,
+    pin,
     onLine: (line) => {
       const text = plain(line);
-      if (!text.trim()) return;
+      // The advert React prints each time the preview loads.
+      if (!text.trim() || text.includes('Download the React DevTools')) return;
       console.log(`  ${dim('|')} ${line}`);
       dashboard.log(text);
     },
@@ -220,8 +255,9 @@ async function start(folder: string, options: { port: number; clear: boolean; op
   say();
   say(`Phone    ${cyan(url.replace('http://', ''))}`);
   say(`Laptop   ${cyan(pageUrl)}`);
+  if (pin) say(`PIN      ${cyan(pin)}`);
   say();
-  console.log((await QRCode.toString(link, { type: 'terminal', small: true })).replace(/^/gm, '  '));
+  console.log((await QRCode.toString(phoneLink(url, pin), { type: 'terminal', small: true })).replace(/^/gm, '  '));
   say(dim('Open AppBeam on the phone and tap the project, or scan this code.'));
   if (process.stdin.isTTY) say(dim('r reload   m phone menu   o open page   q quit'));
   say();
@@ -257,16 +293,6 @@ async function start(folder: string, options: { port: number; clear: boolean; op
     }
     dashboard.update({ phones });
   }, 2000);
-}
-
-function openInBrowser(url: string) {
-  const [command, args] =
-    process.platform === 'win32'
-      ? ['rundll32', ['url.dll,FileProtocolHandler', url]]
-      : process.platform === 'darwin'
-        ? ['open', [url]]
-        : ['xdg-open', [url]];
-  spawn(command as string, args as string[], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
 }
 
 function watchKeys(keys: Record<string, () => unknown>) {
