@@ -1,10 +1,11 @@
 /** The parts of GitHub's answer about the latest release that are used here. */
 export type Release = {
   tag_name: string;
+  body?: string | null;
   assets: { name: string; state: string; size: number; browser_download_url: string }[];
 };
 
-export type NewVersion = { version: string; url: string; megabytes: number };
+export type NewVersion = { version: string; url: string; bytes: number; news: string[] };
 
 const numbers = (version: string) => version.replace(/^v/, '').split('.').map(Number);
 
@@ -14,6 +15,12 @@ export function isNewer(version: string, than: string): boolean {
   return place !== undefined && a[place] > b[place];
 }
 
+/** The points under "What's new" in the release notes. */
+export function readNews(notes: string): string[] {
+  const part = notes.split(/^## /m).find((text) => /^what.s new/i.test(text)) ?? '';
+  return [...part.matchAll(/^[-*] +(.+?)\s*$/gm)].map((match) => match[1]).slice(0, 4);
+}
+
 /** The download for this phone when the release is newer than this app. */
 export function findNewVersion(release: Release, current: string, architectures: string[]): NewVersion | null {
   if (!isNewer(release.tag_name, current)) return null;
@@ -21,5 +28,5 @@ export function findNewVersion(release: Release, current: string, architectures:
   // GitHub shows a release a moment before its files are there.
   const file = release.assets.find((asset) => asset.name === name && asset.state === 'uploaded');
   if (!file) return null;
-  return { version: release.tag_name.replace(/^v/, ''), url: file.browser_download_url, megabytes: Math.round(file.size / 1e6) };
+  return { version: release.tag_name.replace(/^v/, ''), url: file.browser_download_url, bytes: file.size, news: readNews(release.body ?? '') };
 }

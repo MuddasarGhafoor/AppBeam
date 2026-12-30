@@ -23,8 +23,8 @@ test('reads a question from a phone', () => {
 
 test('answers follow-up questions and ignores other services', () => {
   const about = (names: string[], type: number) => isAbout(service, readQuestions(ask(names, type)).questions[0]);
-  assert.equal(about(['My App 2.0 8081', '_appbeam', '_tcp', 'local'], TYPE.SRV), true);
-  assert.equal(about(['My App 2.0 8081', '_appbeam', '_tcp', 'local'], TYPE.TXT), true);
+  assert.equal(about(['192-168-1-20 8081 My App 2.0', '_appbeam', '_tcp', 'local'], TYPE.SRV), true);
+  assert.equal(about(['192-168-1-20 8081 My App 2.0', '_appbeam', '_tcp', 'local'], TYPE.TXT), true);
   assert.equal(about(['appbeam-192-168-1-20-8081', 'local'], TYPE.A), true);
   assert.equal(about(['_appbeam', '_tcp', 'local'], TYPE.A), false);
   assert.equal(about(['_googlecast', '_tcp', 'local'], TYPE.PTR), false);
@@ -36,7 +36,7 @@ test('the answer has the four records with the right details', () => {
   assert.equal(answer.readUInt16BE(6), 4);
   assert.ok(answer.includes(label('url=http://192.168.1.20:8081')));
   assert.ok(answer.includes(label('name=My App 2.0')));
-  assert.ok(answer.includes(label('My App 2.0 8081')), 'dots stay inside one label');
+  assert.ok(answer.includes(label('192-168-1-20 8081 My App 2.0')), 'dots stay inside one label');
   assert.deepEqual([...answer.subarray(-4)], [192, 168, 1, 20]);
 });
 
@@ -50,4 +50,13 @@ test('survives broken messages', () => {
 test('long names are cut between letters', () => {
   assert.equal(cutBytes('دیکھو', 5), 'دی');
   assert.ok(encodeAnswer(describe({ name: '👀'.repeat(60), sdk: 58 }, '1.2.3.4', 1), 1).length < 1400);
+});
+
+test('keeps the same project on two laptops, or twice on one, apart', () => {
+  const project = { name: '👀'.repeat(60), sdk: 58 };
+  const names = [describe(project, '192.168.1.20', 8081), describe(project, '192.168.1.21', 8081), describe(project, '192.168.1.20', 8082)].map(
+    // What is sent, cut to the 63 bytes a name can have.
+    ({ name }) => Buffer.from(name).subarray(0, 63).toString('latin1')
+  );
+  assert.equal(new Set(names).size, 3);
 });

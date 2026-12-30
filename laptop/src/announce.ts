@@ -10,8 +10,9 @@ const REMEMBER = 120;
 
 export function describe(project: Pick<Project, 'name' | 'sdk'>, address: string, port: number): Service {
   return {
-    // Two projects can have the same name, the port keeps them apart.
-    name: `${project.name.slice(0, 40)} ${port}`,
+    // Phones list one project per name. Friends can run the same project on two laptops, so the
+    // address and port come first, where a long project name cannot push them out.
+    name: `${address.replaceAll('.', '-')} ${port} ${project.name.slice(0, 30)}`,
     type: '_appbeam._tcp',
     host: `appbeam-${address.replaceAll('.', '-')}-${port}`,
     address,

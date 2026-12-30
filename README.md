@@ -120,7 +120,8 @@ While a project runs, these keys work in the terminal:
 | **Scan or type** | On networks that hide devices from each other, scan the code on the laptop or type the address. |
 | **Updates as you save** | Changes show up in a moment, without starting the app again. |
 | **Opened before** | Your last projects stay in the list, and it shows which ones are running. |
-| **New versions** | A card with a download button appears when a newer AppBeam is out. |
+| **Several laptops** | Friends on the same Wi-Fi can all run `beam`. Every project is listed with its laptop, also when two have the same name. |
+| **Updates itself** | A card shows what is new when a newer AppBeam is out. Tap **Update**, and Android asks once more before it installs. |
 
 ### On the laptop
 
@@ -174,7 +175,7 @@ Libraries written only in JavaScript always work. One with native code has to be
 
 1. Run `beam add` in the project's folder. It adds the missing libraries to `phone/`, with your project's settings for them, and raises AppBeam's version.
 2. Push the change with the commands it shows. GitHub builds the new app in about 20 minutes.
-3. Open AppBeam on the phone and download the new version from the card.
+3. Open AppBeam on the phone and tap **Update** on the card.
 
 If a library does not fit, `beam add` puts everything back as it was.
 
@@ -258,7 +259,7 @@ AppBeam/
 │   └── test/
 ├── phone/                    The Android app
 │   ├── App.tsx               Home screen
-│   ├── src/                  Scanner, address window, new version card
+│   ├── src/                  Scanner, address window, update card
 │   ├── modules/              Finds projects on the Wi-Fi (Kotlin)
 │   ├── plugins/              Android settings for maps and shared files
 │   ├── patches/              One small change to Expo's launcher
@@ -285,7 +286,7 @@ The patch makes **Go home** in the phone menu return to AppBeam. If pnpm says it
 
 ## Testing
 
-The laptop has 18 tests for the checks, `beam add` and the Wi-Fi announcements. The phone app has 5 for addresses and new versions. Run these in `laptop` and in `phone`:
+The laptop has 19 tests for the checks, `beam add` and the Wi-Fi announcements. The phone app has 6 for addresses and new versions. Run these in `laptop` and in `phone`:
 
 ```powershell
 pnpm test

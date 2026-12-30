@@ -108,6 +108,8 @@ async function createProject(name: string | undefined) {
   say();
   say(`Making ${bold(name)}...`);
   await runHere('pnpm', ['create', 'expo', name, '--template', `blank-typescript@sdk-${phoneApp.sdk}`, '--no-install'], process.cwd());
+  // pnpm never runs a library's install script by itself, but it also stops at the first one.
+  fs.writeFileSync(path.join(folder, 'pnpm-workspace.yaml'), 'strictDepBuilds: false\n');
   await runHere('pnpm', ['install'], folder);
   await runHere('pnpm', ['exec', 'expo', 'install', ...WEB_PACKAGES], folder);
   say();
