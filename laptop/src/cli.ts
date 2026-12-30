@@ -107,7 +107,7 @@ async function createProject(name: string | undefined) {
 
   say();
   say(`Making ${bold(name)}...`);
-  await runHere('pnpm', ['create', 'expo-app', name, '--template', `blank-typescript@sdk-${phoneApp.sdk}`, '--no-install'], process.cwd());
+  await runHere('pnpm', ['create', 'expo', name, '--template', `blank-typescript@sdk-${phoneApp.sdk}`, '--no-install'], process.cwd());
   await runHere('pnpm', ['install'], folder);
   await runHere('pnpm', ['exec', 'expo', 'install', ...WEB_PACKAGES], folder);
   say();
